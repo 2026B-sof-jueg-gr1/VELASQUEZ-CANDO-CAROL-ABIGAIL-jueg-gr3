@@ -32,6 +32,8 @@ class StoryScene extends Phaser.Scene {
     this.input.on('pointerdown', () => this.advance());
 
     if (!this.pages.length) return this.leave();
+    // Pide las ilustraciones de estas páginas (la de la página actual primero) sin esperar: hasta que llegan se ve el dibujo
+    loadArt(this, this.pages.map((p) => p.art).filter(Boolean), (name) => this.artArrived(name));
     this.showPage(0);
   }
 
@@ -80,6 +82,12 @@ class StoryScene extends Phaser.Scene {
         if (this.chars >= this.full.length) this.finishTyping();
       }
     });
+  }
+
+  // Llegó una ilustración pintada: si es la de la página que se ve, reemplaza el dibujo
+  artArrived(name) {
+    const page = this.pages[this.index];
+    if (this.artImage && page && page.art === name) this.artImage.setTexture(artTexture(this, name)).setDisplaySize(240, 240);
   }
 
   finishTyping() {

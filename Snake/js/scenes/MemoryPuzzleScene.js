@@ -149,9 +149,12 @@ class MemoryPuzzleScene extends Phaser.Scene {
     this.cards = {};
     const order = puzzleShuffle(this.ids);
     const s = this.size;
+    const imgs = {};
+    loadArt(this, this.ids, (id) => { if (imgs[id]) imgs[id].setTexture(artTexture(this, id)).setDisplaySize(s - 8, s - 8); });
     order.forEach((id, home) => {
       const key = artTexture(this, id);
       const img = this.add.image(0, 0, key).setDisplaySize(s - 8, s - 8);
+      imgs[id] = img;
       const frame = this.add.graphics();
       frame.fillStyle(0x000000, 0.4);
       frame.fillRoundedRect(-s / 2 + 2, -s / 2 + 4, s, s, 8);

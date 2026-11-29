@@ -49,6 +49,8 @@ class MemoryRingScene extends Phaser.Scene {
       this.images.push(img);
     }
 
+    loadArt(this, [id], () => this.images.forEach((im) => im.setTexture(artTexture(this, id)).setDisplaySize(this.R * 2, this.R * 2)));
+
     this.marks = this.add.graphics().setDepth(30);
     this.glow = this.add.graphics().setDepth(31).setAlpha(0);
     this.drawMarks();

@@ -4,6 +4,7 @@ class MenuScene extends Phaser.Scene {
   }
 
   create() {
+    loadArt(this, ['bosque_borde']);   // la primera página de la historia, para que ya esté al empezar
     frameCamera(this);
     makeTextures(this);
     // el fondo se estira para cubrir todo el lienzo (que ahora es más alto: tiene la franja del HUD en las escenas de juego)

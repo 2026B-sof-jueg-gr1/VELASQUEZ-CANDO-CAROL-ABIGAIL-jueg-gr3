@@ -368,6 +368,32 @@ function artTexture(scene, name) {
   return null;
 }
 
+// Carga bajo demanda: cada escena pide solo las ilustraciones que va a usar (assets/historia/<nombre>.webp) y sigue sin esperar.
+// Mientras una no llega se ve el dibujo hecho con código; al llegar se llama a onReady(nombre) y la escena cambia la textura
+// (img.setTexture(artTexture(this, nombre)).setDisplaySize(...)). Las que ya están en memoria no se piden otra vez.
+// Una que falla (no existe o no hay red) se anota y no se vuelve a pedir en esa sesión.
+const ART_FAILED = new Set();
+function loadArt(scene, names, onReady) {
+  const L = scene.load;
+  let queued = false;
+  [...new Set(names)].forEach((name) => {
+    const file = artImageName(name), key = 'img-' + file;
+    if (scene.textures.exists(key) || ART_FAILED.has(file)) return;
+    L.maxRetries = 0;
+    L.once('filecomplete-image-' + key, () => { if (onReady) onReady(name); });
+    L.image(key, 'assets/historia/' + file + '.webp');
+    queued = true;
+  });
+  if (!queued) return;
+  if (!L.listenerCount('loaderror')) L.on('loaderror', (f) => ART_FAILED.add(String(f.key).replace(/^img-/, '')));
+  if (!L.isLoading()) L.start();
+}
+
+// ¿Ya llegó la ilustración pintada de este nombre?
+function artPainted(scene, name) {
+  return scene.textures.exists('img-' + artImageName(name));
+}
+
 // Páginas de la guardiana antes de un nivel (1 a 5)
 function levelPages(level) {
   return [{
