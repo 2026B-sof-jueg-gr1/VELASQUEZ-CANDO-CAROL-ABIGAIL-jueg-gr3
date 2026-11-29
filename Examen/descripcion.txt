@@ -1,0 +1,133 @@
+Game Design Document (GDD)
+Objetivo
+Elaborar el Game Design Document (GDD) oficial del proyecto de videojuego que el equipo ya ha definido. Este documento servirá como la "biblia" de producción: debe ser tan claro y específico que cualquier desarrollador, artista o diseñador externo pueda entender exactamente qué juego se va a construir, cómo se juega y cuál es su alcance real.
+ 
+Modalidad y Entrega
+Trabajo: Individual 
+Formato: Documentoen markdown en el repo
+Extensión recomendada: 8 páginas mas o menos
+Estructura Obligatoria y Pautas
+1. Portada y Ficha Técnica (High Concept)
+Debe resumir la identidad del juego en menos de un minuto de lectura.
+ 
+Qué incluir: Título del proyecto, integrantes y roles, género, plataforma objetivo, público objetivo (edad/perfil), estilo visual y el Elevator Pitch (máximo 3 líneas).
+Ejemplo de Elevator Pitch: "Ecos de Quito es un juego de plataformas 2D con sigilo donde un gato callejero recorre el Centro Histórico de noche para recuperar amuletos robados, usando sombras y tejados para evadir drones de seguridad."
+2. Pilares de Diseño y Experiencia (Enfoque MDA)
+Define qué hace único al juego y qué debe sentir el jugador.
+ 
+Qué incluir:
+ 
+3 Pilares de Diseño: Las reglas innegociables del juego.
+Estética / Emoción (Aesthetics): Qué experiencia busca provocar (tensión, exploración, dominio, humor).
+Ejemplo de Pilares: 1) Movimiento fluido y ágil; 2) Sigilo antes que combate directo; 3) Exploración vertical en escenarios urbanos.
+3. Core Loop (Bucle Principal) y Mecánicas
+El corazón jugable del documento. Debe explicar qué hace el jugador segundo a segundo y minuto a minuto.
+ 
+Qué incluir:
+ 
+Diagrama del Core Loop: Flujo visual de 3 a 5 pasos (ej. Explorar → Recolectar → Evadir/Combatir → Mejorar → Avanzar).
+Tabla de Mecánicas Principales: Acción, control/input, regla y resultado.
+Condiciones de Victoria y Derrota: Cómo se gana, cómo se pierde y qué pasa al fallar (respawn, game over, pérdida de puntos).
+Ejemplo de Tabla de Mecánicas:
+Mecánica	Input	Descripción / Regla	Feedback al Jugador
+Salto con Impulso	Espacio / Botón A	Salto variable según cuánto se mantenga presionado. Permite escalar muros bajos.	Animación de estiramiento + sonido de impulso + partículas de polvo.
+Modo Sigilo	Shift / LT	Reduce la velocidad al 50% pero elimina el ruido de pisadas.	Viñeta oscura en bordes de pantalla + postura agachada.
+ 
+4. Narrativa, Mundo y Personajes
+Da contexto a las mecánicas sin escribir una novela.
+ 
+Qué incluir:
+ 
+Premisa y Contexto: Dónde, cuándo y por qué ocurre la historia (máximo 2 párrafos).
+Personaje Principal y Enemigos/NPCs: Nombre, rol, motivación y habilidades o patrones de comportamiento.
+Ejemplo de Enemigo: "Dron Vigía: Patrulla en línea recta con un cono de luz roja. Si detecta al jugador por más de 1.5 segundos, dispara una red paralizante y alerta a drones cercanos."
+5. Diseño de Niveles y Progresión
+Cómo evoluciona el juego desde el inicio hasta el final del prototipo.
+ 
+Qué incluir:
+ 
+Estructura de niveles/escenas: Cuántos niveles tendrá el juego y cuál es el objetivo de cada uno.
+Curva de dificultad: Qué mecánica nueva o reto se introduce en cada nivel.
+Boceto / Mapa conceptual (Greybox o esquema): Al menos 1 diagrama de un nivel marcando inicio, obstáculos, enemigos, coleccionables y meta.
+Ejemplo: "Nivel 1 (Tutorial): Introduce salto y sigilo en un callejón seguro. Nivel 2: Combina plataformas móviles con 2 drones patrullando."
+6. Dirección de Arte, Audio y UI/UX
+Cómo se ve, suena y se navega el juego.
+ 
+Qué incluir:
+ 
+Arte: Estilo visual (Pixel Art, Low Poly, 2D Vectorial), paleta de colores (3 a 5 colores principales) y 2–3 imágenes de referencia (moodboard).
+Audio: Tipo de música de fondo (BGM) y lista de efectos de sonido clave (SFX: salto, golpe, victoria, botones).
+UI / HUD: Boceto o lista de qué verá el jugador en pantalla (vida, puntaje, minimapa, menú principal y menú de pausa).
+7. Alcance Técnico y Plan de Producción (MVP)
+Aterriza el diseño a la realidad del curso.
+ 
+Qué incluir:
+ 
+Motor y herramientas: Engine elegido, herramientas de arte/audio y repositorio.
+Matriz MoSCoW (Alcance): Qué DEBE estar sí o sí en el prototipo jugable (Must have), qué sería deseable (Should have) y qué queda fuera por tiempo (Won't have).
+ 
+Criterio	Excelente (100%)	Bueno (75%)	Insuficiente (≤50%)	Peso
+Claridad y Concepto	Pitch, pilares y ficha técnica son claros, originales y coherentes entre sí.	Concepto entendible, pero pilares genéricos o poco conectados.	Idea vaga, contradictoria o incompleta.	15%
+Core Loop y Mecánicas	Core loop diagramado; mecánicas detalladas con reglas, inputs y win/loss claros.	Mecánicas descritas, pero faltan reglas precisas o feedback.	Solo lista ideas sueltas sin explicar cómo se juega.	30%
+Narrativa, Personajes y Niveles	Mundo coherente, entidades con comportamientos claros y al menos 1 mapa/boceto de nivel.	Buena descripción textual, pero sin boceto de nivel o progresión clara.	Falta diseño de niveles o personajes sin función jugable.	20%
+Arte, Audio y UI/UX	Paleta, referencias visuales, lista de SFX/BGM y boceto de HUD/menús bien integrados.	Incluye referencias generales pero faltan detalles de UI o audio.	Sección omitida o meramente decorativa sin criterio.	15%
+Viabilidad y Presentación	Alcance realista (MoSCoW), formato profesional, uso de tablas/diagramas y sin relleno.	Alcance algo ambicioso o formato desordenado en algunas secciones.	Proyecto irrealizable en el semestre o documento descuidado.	20%
+ 
+Diapositiva 1: Portada
+Título: Examen: Game Design Document (GDD)
+Subtítulo: Del concepto a la biblia de producción de nuestro videojuego
+Visual sugerido: Imagen de un esquema de diseño de videojuegos / pizarra con bocetos de niveles.
+Diapositiva 2: ¿Qué es un GDD (y qué NO es)?
+Es: El plano arquitectónico de su juego. Permite que programadores, artistas y diseñadores hablen el mismo idioma.
+NO es: Una novela de 30 páginas ni una lista de deseos imposibles.
+Regla de oro: Si alguien ajeno al grupo lee su GDD, debe poder imaginar exactamente cómo se juega.
+Diapositiva 3: Estructura del Examen (Las 7 Secciones)
+Lista visual numerada:
+ 
+Portada y High Concept (Elevator Pitch)
+Pilares de Diseño (MDA)
+Core Loop y Mecánicas
+Narrativa, Mundo y Personajes
+Diseño de Niveles y Progresión
+Arte, Audio y UI/UX
+Alcance Técnico (MVP / MoSCoW)
+Diapositiva 4: Sección 1 y 2 — Identidad y Pilares
+High Concept: Género + Plataforma + Público + Elevator Pitch (máx. 3 líneas).
+Pilares de Diseño: Las 3 reglas que definen su juego.
+Ejemplo rápido en pantalla:
+ 
+Pitch: "Un gato callejero recorre Quito de noche usando sigilo y tejados para recuperar amuletos."
+Pilares: Agilidad • Sigilo sobre combate • Exploración vertical.
+Diapositiva 5: Sección 3 — Core Loop y Mecánicas (30% de la nota)
+Diagrama de Core Loop: Mostrar un ciclo visual de 4 flechas (Explorar → Recolectar → Evadir → Avanzar).
+Tabla de Mecánicas: No basta decir "el personaje salta". Especificar: Input + Regla + Feedback.
+Incluir siempre: Condición de victoria y condición de derrota.
+Diapositiva 6: Sección 4 y 5 — Mundo, Personajes y Niveles
+Narrativa breve: Premisa en 2 párrafos máximo.
+Personajes y Enemigos: Definirlos por lo que hacen en el juego (comportamientos y patrones), no solo por su historia.
+Niveles: Incluir al menos 1 boceto o diagrama de un nivel (inicio, obstáculos, enemigos, meta).
+Diapositiva 7: Sección 6 — Arte, Audio y UI/UX
+Arte: Estilo visual + paleta de colores + moodboard (2–3 referencias).
+Audio: Qué ambiente musical tendrá (BGM) y lista de efectos clave (SFX).
+UI/UX: Boceto simple del HUD (vida, puntaje, tiempo) y flujo de menús (Inicio → Juego → Pausa → Game Over).
+Diapositiva 8: Sección 7 — Alcance Realista (Matriz MoSCoW)
+El error #1 en proyectos de videojuegos: Querer hacer un GTA en 2 meses.
+Cómo evitarlo con MoSCoW:
+ 
+Must Have: Lo mínimo para que el juego funcione y sea divertido.
+Should Have: Mejoras importantes si sobra tiempo.
+Won't Have: Ideas geniales que se descartan para esta versión.
+Diapositiva 9: Errores Comunes a Evitar
+❌ Muros de texto sin tablas, diagramas ni bocetos.
+❌ Descripciones vagas ("tendrá buenos gráficos y será muy divertido").
+❌ Copiar y pegar texto genérico de IA sin adaptarlo a las mecánicas reales del equipo.
+❌ Olvidar cómo se gana o cómo se pierde.
+Diapositiva 10: Evaluación y Entrega
+Pesos de la rúbrica:
+ 
+Core Loop y Mecánicas: 30%
+Narrativa, Personajes y Niveles: 20%
+Viabilidad y Presentación: 20%
+Concepto y Pilares: 15%
+Arte, Audio y UI/UX: 15%
+Entrega: PDF o enlace a Notion/Docs • Fecha límite: [Insertar fecha y hora]

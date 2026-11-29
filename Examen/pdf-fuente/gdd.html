@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Amaru: la Fruta del Origen · Game Design Document</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  @page { size: 297mm 210mm; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  :root { --bg:#0b1410; --surface:#15231c; --line:#2b4034; --text:#efe6d2; --muted:#bdb6a2; --gold:#f2b33d; --light:#ffe9a8; --scale:#3fae6a; --red:#d8433a; }
+  body { background: var(--bg); color: var(--text); font: 400 12.4px/1.42 Outfit, system-ui, sans-serif; }
+  .page { width: 297mm; height: 210mm; position: relative; overflow: hidden; break-after: page; padding: 11mm 14mm 12mm;
+    background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 48 48'%3E%3Cpath d='M18 6h12v6h6v6h6v12h-6v6h-6v6H18v-6h-6v-6H6V18h6v-6h6z' fill='none' stroke='%23f2b33d' stroke-opacity='.055' stroke-width='1.1'/%3E%3C/svg%3E"); }
+  .page:last-child { break-after: auto; }
+  .body { height: 100%; }
+  .kicker { color: var(--scale); font-weight: 800; letter-spacing: .22em; text-transform: uppercase; font-size: 10.5px; }
+  h1, h2, .display { font-family: "Cinzel Decorative", Georgia, serif; color: var(--gold); font-weight: 900; }
+  h2 { font-size: 27px; line-height: 1.15; margin: 1px 0 4px; }
+  h3 { color: var(--light); font-size: 14.5px; font-weight: 800; margin: 0 0 6px; }
+  .lead { color: var(--muted); font-size: 13.5px; margin-bottom: 10px; max-width: 225mm; }
+  .num { position: absolute; top: 9mm; right: 14mm; font-weight: 800; font-size: 46px; line-height: 1; color: var(--gold); opacity: .22; }
+  .foot { position: absolute; left: 14mm; right: 14mm; bottom: 4.5mm; display: flex; justify-content: space-between; color: var(--muted); font-size: 9.5px; letter-spacing: .08em; border-top: 1px solid var(--line); padding-top: 4px; }
+  .cols { display: grid; gap: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 13px; }
+  .card.gold { border-color: var(--gold); }
+  .card p { color: var(--muted); }
+  b, strong { font-weight: 800; color: var(--text); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th { text-align: left; background: #1d3227; color: var(--gold); font-weight: 800; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; padding: 6px 9px; }
+  td { padding: 5px 9px; border-top: 1px solid var(--line); vertical-align: top; }
+  td:first-child { font-weight: 600; color: var(--light); }
+  .tight td { padding: 3.6px 9px; }
+  figure img { display: block; width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+  figcaption { color: var(--muted); font-size: 10.5px; margin-top: 4px; text-align: center; }
+  .tag { display: inline-block; border-radius: 99px; padding: 1px 9px; font-size: 10.5px; font-weight: 800; white-space: nowrap; }
+  .ok { background: var(--scale); color: var(--bg); }
+  .todo { border: 1px solid var(--gold); color: var(--gold); }
+  .flow { display: flex; align-items: stretch; gap: 6px; }
+  .step { flex: 1; background: var(--surface); border: 1.5px solid var(--gold); border-radius: 12px; padding: 9px 8px; text-align: center; }
+  .step i { display: block; font-style: normal; font-weight: 800; color: var(--gold); font-size: 22px; line-height: 1.1; }
+  .step b { display: block; text-transform: uppercase; letter-spacing: .08em; }
+  .step span { color: var(--muted); font-size: 11.5px; }
+  .arrow { align-self: center; color: var(--gold); font-size: 20px; }
+  .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .chip { background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 4px 9px; font-size: 11.5px; }
+  .chip.hi { border-color: var(--gold); color: var(--light); }
+  .chips em { font-style: normal; color: var(--gold); }
+  .mt { margin-top: 10px; }
+
+  /* páginas con más aire: letra y celdas más grandes */
+  .roomy { font-size: 13.8px; }
+  .roomy td { padding: 8.4px 11px; }
+  .roomy th { font-size: 12px; padding: 8px 11px; }
+  .roomy h3 { font-size: 16px; }
+  .roomy .lead { font-size: 15px; }
+  .roomy .chip { font-size: 12.8px; }
+  .airy td { padding: 6.6px 10px; }
+  /* portada y cierre */
+  .cover { padding: 0; }
+  .cover .art { position: absolute; right: -8mm; top: 0; height: 210mm; width: 210mm; object-fit: cover; }
+  .cover .veil { position: absolute; inset: 0; background: linear-gradient(90deg, var(--bg) 0 31%, rgba(11,20,16,.72) 43%, rgba(11,20,16,0) 60%); }
+  .cover .in { position: absolute; left: 17mm; top: 30mm; width: 140mm; }
+  .cover h1 { font-size: 84px; line-height: 1; text-shadow: 0 4px 18px #000; }
+  .cover .sub { font-family: "Cinzel Decorative", serif; font-size: 25px; font-weight: 700; margin: 2px 0 20px; text-shadow: 0 2px 10px #000; }
+  .cover .tagline { font-size: 18px; font-weight: 300; line-height: 1.45; max-width: 100mm; text-shadow: 0 2px 8px #000; }
+  .cover .by { position: absolute; left: 17mm; bottom: 14mm; font-size: 12px; color: var(--muted); }
+  .cover .by b { color: var(--gold); letter-spacing: .14em; }
+  .vignette { border-radius: 50%; border: 2px solid var(--gold); display: block; box-shadow: 0 0 40px rgba(242,179,61,.22); }
+</style>
+</head>
+<body>
+
+<!-- 0 · PORTADA -->
+<section class="page cover">
+  <img class="art" src="../../Snake/assets/historia/tierras.webp" alt="Inti convertido en serpiente mira el camino que cruza las cinco tierras">
+  <div class="veil"></div>
+  <div class="in">
+    <p class="kicker">Game Design Document</p>
+    <h1>AMARU</h1>
+    <p class="sub">la Fruta del Origen</p>
+    <p class="tagline">Come. Crece. Muda.<br>Para volver a ser humano, primero tendrás que ser más serpiente.</p>
+    <div class="chips" style="margin-top:20px">
+      <span class="chip hi">Snake de aventura andina</span><span class="chip">PC y celular</span><span class="chip">E10+ (creativa)</span><span class="chip">Phaser 3</span>
+    </div>
+  </div>
+  <p class="by"><b>AMARU STUDIO</b><br>Carol Abigail Velásquez Cando · Desarrollo de Juegos Interactivos · 2026<br>Documento de producción: contiene el giro final de la historia.</p>
+</section>
+
+<!-- 1 · HIGH CONCEPT -->
+<section class="page roomy" data-s="High Concept"><div class="num">01</div>
+  <p class="kicker">Ficha técnica</p><h2>High Concept</h2>
+  <div class="card gold" style="margin:8px 0 12px;padding:14px 20px">
+    <p class="kicker" style="color:var(--gold)">Elevator pitch</p>
+    <p style="font-size:19px;line-height:1.4;color:var(--text);margin-top:3px"><b>Amaru</b> es un <i>snake</i> de aventura andina: Inti, convertido en serpiente por morder una fruta sagrada, cruza cinco tierras, muda de piel y ordena sus recuerdos para volver a ser humano antes de enfrentar a la serpiente que fue.</p>
+  </div>
+  <div class="cols" style="grid-template-columns:1.12fr 1fr">
+    <table>
+      <tr><th colspan="2">Identidad del proyecto</th></tr>
+      <tr><td>Título</td><td>Amaru: la Fruta del Origen</td></tr>
+      <tr><td>Estudio</td><td>AMARU STUDIO</td></tr>
+      <tr><td>Integrante y roles</td><td>Carol Abigail Velásquez Cando: diseño de juego, narrativa, programación, arte y UI, pruebas</td></tr>
+      <tr><td>Género</td><td>Aventura narrativa sobre la base de <i>snake</i>, con puzzles y jefe final</td></tr>
+      <tr><td>Plataforma</td><td>Navegador en PC (teclado) y celular (táctil); GitHub Pages e itch.io</td></tr>
+      <tr><td>Público objetivo</td><td>10 años en adelante (clasificación creativa propia E10+). Jugadores casuales que reconocen el <i>snake</i> y quieren una historia</td></tr>
+      <tr><td>Estilo visual</td><td>2D dibujado con código, con relieve y noche andina; historia con ilustraciones pintadas</td></tr>
+      <tr><td>Modo</td><td>Un jugador, guardado automático en el navegador</td></tr>
+    </table>
+    <figure><img src="../img/capturas/menu.png" alt="Menú principal del juego"><figcaption>Menú principal · captura del juego</figcaption></figure>
+  </div>
+</section>
+
+<!-- 2 · PILARES -->
+<section class="page roomy" data-s="Pilares MDA"><div class="num">02</div>
+  <p class="kicker">Diseño y experiencia</p><h2>Pilares de Diseño</h2>
+  <p class="lead">Tres reglas innegociables. Si una idea nueva rompe alguna, no entra al juego.</p>
+  <div class="cols" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card gold"><h3>1 · El snake es el idioma de todo</h3><p>Exploración, retos de amistad y jefe se juegan moviendo una serpiente en la cuadrícula.</p><p class="mt"><b>En el juego:</b> la mega serpiente se vence haciéndola chocar, sin botón de ataque.</p><p class="mt"><b>Descarta:</b> armas, barra de vida del héroe y combate de otro género.</p></div>
+    <div class="card gold"><h3>2 · Crecer para volver a empezar</h3><p>Cada avance importante cuesta la longitud ganada y devuelve identidad.</p><p class="mt"><b>En el juego:</b> al comer la Fruta, Inti vuelve a 3 segmentos más sus amigas y a la velocidad inicial.</p><p class="mt"><b>Descarta:</b> crecimiento infinito y mejoras permanentes de velocidad.</p></div>
+    <div class="card gold"><h3>3 · La memoria es la llave</h3><p>La historia se gana jugando y luego se usa para avanzar.</p><p class="mt"><b>En el juego:</b> los recuerdos son las piezas del puzzle que abre la puerta.</p><p class="mt"><b>Descarta:</b> revelar antes de tiempo por qué Inti entró al bosque.</p></div>
+  </div>
+  <h3 style="margin-top:16px">Mecánicas → Dinámicas → Estética</h3>
+  <table>
+    <tr><th>Mecánica (regla)</th><th>Dinámica (qué hace el jugador)</th><th>Estética (qué siente)</th></tr>
+    <tr><td>Cada manzana alarga y acelera</td><td>Planifica rutas para no encerrarse</td><td><b>Reto y dominio</b></td></tr>
+    <tr><td>La Fruta del Origen dura 8 s</td><td>Abandona la ruta segura y arriesga</td><td><b>Tensión</b></td></tr>
+    <tr><td>Muda al comer la fruta</td><td>Ve cómo su serpiente se vuelve más humana</td><td><b>Alivio y progreso</b></td></tr>
+    <tr><td>Recuerdos girados y desordenados</td><td>Reconstruye quién era Inti</td><td><b>Narrativa y descubrimiento</b></td></tr>
+    <tr><td>Amigas opcionales con reto propio</td><td>Decide si se desvía para ayudar</td><td><b>Compañerismo</b></td></tr>
+  </table>
+  <p class="mt" style="font-size:15px;text-align:center;color:var(--light)">Emoción objetivo, en orden: <b style="color:var(--gold)">tensión · descubrimiento · compañerismo</b></p>
+</section>
+
+<!-- 3 · CORE LOOP -->
+<section class="page roomy" data-s="Core Loop"><div class="num">03</div>
+  <p class="kicker">El corazón jugable</p><h2>Core Loop</h2>
+  <div class="flow" style="margin-top:10px">
+    <div class="step"><i>1</i><b>Comer</b><span>5 manzanas:<br>creces y aceleras</span></div><div class="arrow">→</div>
+    <div class="step"><i>2</i><b>Reunir</b><span>el material de la tierra<br>(3 en total)</span></div><div class="arrow">→</div>
+    <div class="step"><i>3</i><b>Arriesgar</b><span>Fruta del Origen:<br>8 segundos</span></div><div class="arrow">→</div>
+    <div class="step"><i>4</i><b>Mudar</b><span>y recordar;<br>siguiente tierra</span></div><div class="arrow">↺</div>
+  </div>
+  <p style="text-align:center;color:var(--muted);margin-top:6px">Si faltan materiales, se vuelve al paso 1. Si la fruta se marchita, se pierde 1 material. Tras la muda empieza el ciclo en la siguiente tierra.</p>
+  <div class="cols mt" style="grid-template-columns:1fr 1.05fr">
+    <div>
+      <table>
+        <tr><th>Escala</th><th>Qué hace el jugador</th></tr>
+        <tr><td>Segundo a segundo</td><td>Gira y esquiva piedras, enemigos y su propio cuerpo</td></tr>
+        <tr><td>Cada 20 a 40 s (estimado)</td><td>Come 5 manzanas y recoge un material; decide si toma un poder</td></tr>
+        <tr><td>Minuto a minuto</td><td>Completa una tierra: materiales, fruta, muda y recuerdo. Meta del nivel 1: 2 a 3 min</td></tr>
+        <tr><td>Partida completa</td><td>5 tierras → puzzle → batalla final → 2 finales</td></tr>
+      </table>
+      <div class="card mt"><h3>Por qué engancha</h3><p>La longitud que ayuda a puntuar también complica el último paso. La fruta llega cuando la serpiente es más difícil de manejar, y comerla devuelve el control.</p></div>
+    </div>
+    <figure><img src="../img/capturas/play.png" alt="Partida en la tierra del volcán con la Fruta del Origen en cuenta atrás" style="width:88%;margin:auto"><figcaption>Volcán: la fruta en cuenta atrás, culebras de lava y Brasa · captura de una escena preparada</figcaption></figure>
+  </div>
+</section>
+
+<!-- 3b · MECÁNICAS -->
+<section class="page" data-s="Core Loop y Mecánicas"><div class="num">03</div>
+  <p class="kicker">Reglas, controles y respuesta</p><h2>Tabla de Mecánicas</h2>
+  <table class="mt">
+    <tr><th style="width:16%">Acción</th><th style="width:19%">Input (PC / táctil)</th><th style="width:36%">Regla</th><th>Resultado y feedback</th></tr>
+    <tr><td>Moverse</td><td>Flechas o WASD / deslizar 24 px sin levantar el dedo</td><td>Avanza sola por casillas; no da media vuelta; guarda hasta 2 giros en cola</td><td>Responde en el siguiente paso; permite encadenar giros</td></tr>
+    <tr><td>Comer manzana</td><td>Pasar la cabeza</td><td>+10 puntos y +1 segmento. El paso baja 3 ms (de 120 ms a un mínimo de 60 ms)</td><td>Partículas rojas, tono agudo, «+10»</td></tr>
+    <tr><td>Recoger material</td><td>Pasar la cabeza</td><td>Aparece uno cada 5 manzanas; +20 puntos; se necesitan 3</td><td>Se llena un espacio del HUD; tono ascendente</td></tr>
+    <tr><td>Fruta del Origen</td><td>Pasar la cabeza antes de 8 s</td><td>Nace con 3 materiales, cerca de una piedra o borde. +50 puntos. Si se marchita, <b>−1 material</b></td><td>Cuenta atrás y brillo dorado; se apaga suave en los últimos 2 s</td></tr>
+    <tr><td>Mudar</td><td>Automático</td><td>Vuelve a 3 segmentos (+ amigas) y 120 ms; cambia el aspecto en cada tierra</td><td>Cae la piel vieja; un espejo muestra un instante la silueta humana (0,1 s a 0,6 s)</td></tr>
+    <tr><td>Cruzar borde</td><td>Salir por borde abierto o hueco</td><td>Reaparece al lado opuesto con <b>0,6 s de gracia</b> ante enemigos</td><td>Destello dorado y aro en la cabeza</td></tr>
+    <tr><td>Ayudar a una amiga</td><td>Movimiento</td><td>Aparece tras la 3.ª manzana. Al cumplir su reto, se une como segmento permanente</td><td>Aviso en el HUD, melodía de 3 notas y recuerdo extra</td></tr>
+    <tr><td>Cámara del recuerdo</td><td>↑↓ elige, ←→ gira / tocar anillo y botones</td><td>Imagen en 2 a 4 anillos; cada giro es de 45°. No se puede perder</td><td>Anillo brillante; al encajar: halo, acorde y frase</td></tr>
+    <tr><td>Puzzle de la puerta</td><td>Flechas y Espacio / arrastrar o tocar</td><td>Ordenar de 5 a 10 recuerdos; ayuda tras 3 fallos</td><td>Error: las tarjetas tiemblan. Acierto: película y puerta abierta</td></tr>
+    <tr><td>Poder de amiga</td><td>Teclas 1 a 5 / tocar ícono</td><td>En la batalla, solo de las amigas unidas; recarga de 15 s</td><td>Aviso con nombre y efecto, tono e ícono en recarga</td></tr>
+    <tr><td>Pausar y silenciar</td><td>P o Esc / botón de pausa</td><td>Detiene reloj y animaciones. Sonido: en la pausa o en el menú (M)</td><td>Capa «Pausa» con botón de sonido</td></tr>
+  </table>
+  <h3 style="margin-top:13px">Poderes del tablero <span style="font-weight:400;color:var(--muted);font-size:12px">· primer intento a los 5 s, luego cada 6 a 10 s; duran 7 s sin recoger</span></h3>
+  <div class="cols" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card"><h3>Lento</h3><p>Cada paso tarda 1,6 veces más durante 6 s. Para ganar control.</p></div>
+    <div class="card"><h3>Puntos x2</h3><p>Duplica puntos durante 10 s. Tienta a desviarse por el récord.</p></div>
+    <div class="card"><h3>Escudo</h3><p>Absorbe un golpe; contra piedra o cuerpo da 1 s de invulnerabilidad.</p></div>
+    <div class="card"><h3>Tijeras</h3><p>Deja el 60 % de la cola (mínimo 3), sin cortar amigas. Salen desde 8 segmentos sin contarlas.</p></div>
+  </div>
+</section>
+
+<!-- 3c · VICTORIA, DERROTA, JEFE -->
+<section class="page" data-s="Victoria y derrota"><div class="num">03</div>
+  <p class="kicker">El cierre jugable</p><h2>Victoria y Derrota</h2>
+  <table class="mt">
+    <tr><th style="width:15%">Fase</th><th style="width:22%">✓ Se gana</th><th style="width:28%">✕ Se pierde</th><th>↺ Qué pasa al fallar</th></tr>
+    <tr><td>Tierra</td><td>Comer la Fruta del Origen</td><td>La cabeza choca sin escudo con piedra, pared, cuerpo o enemigo</td><td>«Fin del juego»: reintentar o menú. Puntos a 0; <b>se conservan materiales, amigas y récord</b>. Con 3 materiales la fruta reaparece</td></tr>
+    <tr><td>Fruta</td><td>Comerla a tiempo</td><td>Pasan 8 s</td><td>Sin <i>game over</i>: −1 material y se juntan otras 5 manzanas</td></tr>
+    <tr><td>Reto de amiga</td><td>Cumplirlo</td><td>Solo Musgo tiene límite (10 s). Las demás esperan hasta que se coma la Fruta</td><td>La amiga no se une; el nivel sigue</td></tr>
+    <tr><td>Recuerdo y puzzle</td><td>Alinear anillos / ordenar bien</td><td>No hay derrota</td><td>Reintentos ilimitados; el puzzle ayuda tras 3 fallos</td></tr>
+    <tr><td>Batalla final</td><td>Dar 4 golpes a la mega serpiente</td><td>Sin escudo, la cabeza choca con el jefe o el propio cuerpo, o chocan ambas cabezas</td><td>Animación de derrota; se repite la batalla sin puzzle ni introducción</td></tr>
+    <tr><td>Juego completo</td><td>Vencer al jefe y elegir final</td><td>—</td><td>Tras los créditos se borra la partida; quedan récord y finales vistos</td></tr>
+  </table>
+  <h3 style="margin-top:15px">La batalla final: usa el snake como arma</h3>
+  <div class="cols" style="grid-template-columns:1fr .92fr;align-items:start">
+    <table class="tight">
+      <tr><th style="width:28%">Elemento</th><th>Regla</th></tr>
+      <tr><td>Super serpiente</td><td>Un paso cada 110 ms; 8 segmentos más uno por amiga</td></tr>
+      <tr><td>Mega serpiente</td><td>Un paso cada 140 ms; 20 segmentos. Persigue la cabeza y con 20 % de probabilidad elige otra dirección válida</td></tr>
+      <tr><td>Cómo dañarla</td><td>Lograr que su cabeza choque contra tu cuerpo o contra su propia cola</td></tr>
+      <tr><td>Cada golpe</td><td>Pierde 25 % de segmentos y se aleja 2 s sin poder recibir daño</td></tr>
+      <tr><td>Arena</td><td>40 × 30, sin piedras, bordes abiertos y 2 manzanas que ambas pueden comer</td></tr>
+      <tr><td>Sin amigas</td><td>También se puede ganar: cada amiga es una ayuda, no un requisito</td></tr>
+    </table>
+    <figure><img src="../img/capturas/boss.png" alt="Batalla contra la mega serpiente con los cinco poderes de las amigas" style="width:68%;margin:auto"><figcaption>Inti sobre la super serpiente contra la mega serpiente · captura del juego</figcaption></figure>
+  </div>
+</section>
+
+<!-- 4 · NARRATIVA -->
+<section class="page" data-s="Narrativa y personajes"><div class="num">04</div>
+  <p class="kicker">Mundo y personajes</p><h2>La historia de Inti</h2>
+  <div class="cols mt" style="grid-template-columns:1fr 84mm;gap:18px">
+    <div>
+      <p style="font-size:14px">En un bosque andino prohibido, en un tiempo de leyenda, el explorador <b>Inti</b> muerde la fruta de un árbol sagrado. La guardiana lo convierte en serpiente y rompe su forma humana en cinco fragmentos, repartidos entre el bosque, el desierto, la nieve, el volcán y la noche. En cada tierra, una Fruta del Origen brota solo si se le ofrecen tres materiales del lugar; cada una devuelve una parte de su cuerpo y un recuerdo.</p>
+      <p class="mt" style="font-size:14px"><b style="color:var(--gold)">Giro (se revela en el puzzle):</b> Inti entró a buscar la fruta para curar a su hermana enferma. Al cruzar la puerta, su forma de serpiente se separa de él, crece y lo persigue. Después de vencerla, la guardiana pregunta si vuelve a casa o se queda a cuidar el bosque.</p>
+      <table style="margin-top:14px">
+        <tr><th>Personaje</th><th>Rol</th><th>Motivación</th><th>Comportamiento en el juego</th></tr>
+        <tr><td>Inti</td><td>Protagonista</td><td>Recuperar su forma y, como se descubre después, salvar a su hermana</td><td>Se mueve, crece, muda y monta la super serpiente</td></tr>
+        <tr><td>La guardiana</td><td>Narradora y jueza</td><td>Proteger el árbol sagrado</td><td>Presenta cada tierra y plantea la elección final</td></tr>
+        <tr><td>La hermana</td><td>Motivo oculto</td><td>Sanar</td><td>Aparece en recuerdos y desenlace</td></tr>
+        <tr><td>Mega serpiente</td><td>Jefe final</td><td>Reclamar a Inti</td><td>Persigue, come manzanas y se aleja al ser golpeada</td></tr>
+      </table>
+      <h3 style="margin-top:16px">La memoria de Inti: orden que resuelve el puzzle</h3>
+      <div class="chips" style="gap:7px"><span class="chip"><b style="color:var(--gold)">1</b> Jugando con su hermana</span><span class="chip"><b style="color:var(--gold)">2</b> Le enseña a trepar</span><span class="chip"><b style="color:var(--gold)">3</b> La hermana enferma</span><span class="chip"><b style="color:var(--gold)">4</b> No hay cura</span><span class="chip"><b style="color:var(--gold)">5</b> La leyenda del árbol</span><span class="chip"><b style="color:var(--gold)">6</b> La despedida</span><span class="chip"><b style="color:var(--gold)">7</b> Camino de noche</span><span class="chip"><b style="color:var(--gold)">8</b> La entrada prohibida</span><span class="chip"><b style="color:var(--gold)">9</b> El árbol sagrado</span><span class="chip"><b style="color:var(--gold)">10</b> El rostro de la guardiana</span></div>
+      <p style="color:var(--muted);margin-top:7px">Cinco recuerdos llegan con las frutas y cinco con las amigas. Si falta alguno, basta con ordenar entre sí los conseguidos.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+      <img class="vignette" style="width:76mm" src="../../Snake/assets/historia/serpiente.webp" alt="La guardiana rompe la forma humana de Inti en cinco fragmentos">
+      <img class="vignette" style="width:68mm" src="../../Snake/assets/historia/trepar.webp" alt="Inti y su hermana junto a un árbol">
+    </div>
+  </div>
+</section>
+
+<!-- 4b · AMIGAS Y ENEMIGOS -->
+<section class="page airy" data-s="Amigas y enemigos" style="font-size:13.4px"><div class="num">04</div>
+  <p class="kicker">Quién ayuda y quién estorba</p><h2>Amigas y Enemigos</h2>
+  <h3 style="margin-top:12px">Cinco amigas opcionales</h3>
+  <table>
+    <tr><th style="width:13%">Amiga · tierra</th><th style="width:31%">Reto</th><th style="width:27%">Poder en la batalla</th><th>Recuerdo que entrega</th></tr>
+    <tr><td style="border-left:5px solid #3fae6a">Musgo · Bosque</td><td>Llegar a ella en 10 s</td><td><b>Escudo:</b> aguanta un golpe</td><td>Inti enseña a su hermana a trepar árboles</td></tr>
+    <tr><td style="border-left:5px solid #e0b469">Duna · Desierto</td><td>Con el agua de oasis (2.º material), tocarla</td><td><b>Golpe doble:</b> el siguiente vale por 2</td><td>Inti prepara su mochila y se despide</td></tr>
+    <tr><td style="border-left:5px solid #cfe6f2">Escarcha · Nieve</td><td>Pasar 3 veces a su lado para romper el hielo</td><td><b>Congela:</b> jefe 1,6 veces más lento por 5 s</td><td>El curandero dice que no hay cura</td></tr>
+    <tr><td style="border-left:5px solid #e2512f">Brasa · Volcán</td><td>Esquivarla 3 veces mientras ataca como culebra de lava</td><td><b>Corte:</b> quita 30 % de la cola</td><td>Inti frente al árbol sagrado</td></tr>
+    <tr><td style="border-left:5px solid #3d5bd9">Luna · Noche</td><td>Encontrarla en la oscuridad; 5 luciérnagas guían hasta ella</td><td><b>Visión:</b> marca 3 s la ruta prevista del jefe</td><td>Inti cruza la entrada del bosque prohibido</td></tr>
+  </table>
+  <h3 style="margin-top:16px">Cinco enemigos, cinco patrones</h3>
+  <table>
+    <tr><th style="width:18%">Enemigo</th><th style="width:50%">Patrón</th><th>Contrajuego</th></tr>
+    <tr><td>Hormigas · Bosque</td><td>Fila de 4 que entra por un borde y cruza en horizontal, un paso cada 230 ms. Si choca, se devuelve</td><td>Cruzar por delante o detrás; tu cuerpo las bloquea</td></tr>
+    <tr><td>Escorpión · Desierto</td><td>Línea recta, un paso cada 160 ms; rebota en obstáculos</td><td>Leer su fila o columna y bloquearlo con el cuerpo</td></tr>
+    <tr><td>Bloque de hielo · Nieve</td><td>Desliza a 90 ms por casilla (hasta 25), descansa 1 s y cambia de dirección</td><td>Moverse durante su descanso</td></tr>
+    <tr><td>Culebra de lava · Volcán</td><td>No camina: avisa 1 s, sale 2 s (letal) y se oculta</td><td>Alejarse al ver el anillo de aviso</td></tr>
+    <tr><td>Murciélago · Noche</td><td>Zigzag diagonal cada 130 ms; vuela sobre piedras y cuerpo</td><td>No puede bloquearse: anticipar la diagonal</td></tr>
+  </table>
+  <div class="card gold mt" style="margin-top:14px"><p><b>Reglas de justicia:</b> los enemigos solo matan al tocar la <b>cabeza</b> y llevan un anillo rojizo (forma, no solo color). El primero llega a los 4 s. No aparecen a menos de 8 casillas de la cabeza ni justo delante; las hormigas entran por una fila alejada al menos 6. Con la Fruta en pantalla no se crean enemigos nuevos.</p></div>
+</section>
+
+<!-- 5 · NIVELES -->
+<section class="page roomy" data-s="Niveles y progresión"><div class="num">05</div>
+  <p class="kicker">Del tutorial al jefe</p><h2>Niveles y Progresión</h2>
+  <div class="chips" style="margin:12px 0">
+    <span class="chip">Introducción</span><em>→</em><span class="chip hi">1 Bosque</span><em>→</em><span class="chip hi">2 Desierto</span><em>→</em><span class="chip hi">3 Nieve</span><em>→</em><span class="chip hi">4 Volcán</span><em>→</em><span class="chip hi">5 Noche</span><em>→</em><span class="chip">Puzzle</span><em>→</em><span class="chip">Batalla</span><em>→</em><span class="chip">Volver a casa o ser guardián</span>
+  </div>
+  <table>
+    <tr><th>Nivel</th><th>Objetivo</th><th>Reto nuevo</th><th>Bordes y obstáculos</th><th>Enemigos máx.</th><th>Anillos</th></tr>
+    <tr><td>1 Bosque</td><td>Aprender el ciclo</td><td>Materiales, fruta y primera amiga</td><td>Todos abiertos, sin piedras</td><td>2</td><td>2</td></tr>
+    <tr><td>2 Desierto</td><td>Planificar rutas</td><td>Primeras piedras y reto con material</td><td>Abiertos, 8 piedras</td><td>2</td><td>3</td></tr>
+    <tr><td>3 Nieve</td><td>Medir tiempos</td><td>Paredes parciales y deslizamiento</td><td>Huecos arriba y abajo; barras de piedra</td><td>3</td><td>3</td></tr>
+    <tr><td>4 Volcán</td><td>Reaccionar a avisos</td><td>Pared cerrada salvo un hueco por lado</td><td>4 muros con huecos, 4 barras</td><td>3</td><td>4</td></tr>
+    <tr><td>5 Noche</td><td>Dominar el movimiento</td><td>Enemigos que ignoran obstáculos</td><td>Huecos más estrechos, más barras</td><td>3</td><td>4</td></tr>
+    <tr><td>Puzzle</td><td>Ordenar la historia</td><td>Lógica en vez de reflejos</td><td>—</td><td>0</td><td>—</td></tr>
+    <tr><td>Batalla</td><td>Usar todo lo aprendido</td><td>Jefe que persigue y poderes</td><td>Arena abierta</td><td>1 jefe</td><td>—</td></tr>
+  </table>
+  <div class="card mt"><p><b>Ritmo dentro de cada tierra:</b> máximo 1 enemigo al empezar; 2 con 5 manzanas y 3 con 10, según el tope de la tierra. En un intento sin fallos la fruta exige al menos 15 manzanas: Inti llega rápido (75 ms por paso o menos, salvo con Lento) y, si no usó Tijeras, también largo.</p></div>
+  <div class="cols mt" style="grid-template-columns:repeat(4,43mm);justify-content:space-between;margin-top:14px">
+    <img class="vignette" style="width:43mm" src="../../Snake/assets/historia/land_0.webp" alt="Ilustración de la primera tierra">
+    <img class="vignette" style="width:43mm" src="../../Snake/assets/historia/fruta_origen.webp" alt="La Fruta del Origen brota con tres materiales">
+    <img class="vignette" style="width:43mm" src="../../Snake/assets/historia/mordisco.webp" alt="Inti muerde la fruta sagrada">
+    <img class="vignette" style="width:43mm" src="../../Snake/assets/historia/tierras.webp" alt="El camino por las cinco tierras">
+  </div>
+</section>
+
+<!-- 5b · MAPA -->
+<section class="page" data-s="Mapa de nivel"><div class="num">05</div>
+  <p class="kicker">Boceto de nivel</p><h2>Tierra 4: Volcán</h2>
+  <div class="cols mt" style="grid-template-columns:186mm 1fr;gap:16px">
+    <img src="../img/mapa-nivel4-volcan.svg" alt="Mapa con inicio, piedras, huecos, enemigos, materiales, amiga y meta" style="width:186mm;border:1px solid var(--gold);border-radius:10px">
+    <div style="display:flex;flex-direction:column;gap:9px">
+      <div class="card"><h3>Inicio</h3><p>Inti sale del centro hacia la derecha con 3 segmentos (más sus amigas).</p></div>
+      <div class="card"><h3>Obstáculos</h3><p>Marco cerrado con un hueco por lado y 4 barras de piedra.</p></div>
+      <div class="card"><h3>Enemigos</h3><p>Hasta 3 culebras de lava que avisan antes de salir.</p></div>
+      <div class="card"><h3>Coleccionables</h3><p>Manzanas, poderes y 3 materiales que aparecen de uno en uno (los números son su orden). Brasa es opcional.</p></div>
+      <div class="card gold"><h3>Meta</h3><p>La Fruta del Origen, 8 segundos, junto a una piedra o borde.</p></div>
+      <p style="color:var(--muted);font-size:11px">En modo de depuración (tecla V) se validan los mapas para evitar zonas inalcanzables y trampas, y conservar libre una pista de salida.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · ARTE -->
+<section class="page" data-s="Dirección de arte"><div class="num">06</div>
+  <p class="kicker">Cómo se ve</p><h2>Dirección de Arte</h2>
+  <p class="lead"><b>2D generado con código</b> (formas, sombra, cara superior y brillo) en una aventura andina nocturna. La historia usa ilustraciones pintadas generadas con IA, en WebP; si una no carga o aún no existe, se muestra la versión dibujada con código.</p>
+  <h3>Moodboard · arte propio del proyecto, generado con IA</h3>
+  <div class="cols" style="grid-template-columns:repeat(3,74mm);justify-content:space-between">
+    <figure><img class="vignette" style="width:74mm;border-radius:50%;border:2px solid var(--gold)" src="../../Snake/assets/historia/bosque_borde.webp" alt="Inti al borde del bosque prohibido"><figcaption><b>Entrada:</b> misterio y escala</figcaption></figure>
+    <figure><img class="vignette" style="width:74mm;border-radius:50%;border:2px solid var(--gold)" src="../../Snake/assets/historia/guardiana_aparece.webp" alt="La guardiana aparece ante Inti"><figcaption><b>Guardiana:</b> verde oscuro, luz dorada y motivos andinos</figcaption></figure>
+    <figure><img class="vignette" style="width:74mm;border-radius:50%;border:2px solid var(--gold)" src="../../Snake/assets/historia/tierras.webp" alt="Las cinco tierras"><figcaption><b>Mundo:</b> identidad de las cinco tierras</figcaption></figure>
+  </div>
+  <h3 style="margin-top:12px">Paleta y contraste sobre el fondo</h3>
+  <div class="cols" style="grid-template-columns:repeat(5,1fr);gap:9px">
+    <div class="card" style="padding:7px 10px"><div style="height:25px;border-radius:6px;background:#0b1410;border:1px solid #bdb6a2"></div><b>Noche de selva</b><p>#0b1410 · fondo</p></div>
+    <div class="card" style="padding:7px 10px"><div style="height:25px;border-radius:6px;background:#efe6d2"></div><b>Hueso</b><p>#efe6d2 · texto · 15,1:1</p></div>
+    <div class="card" style="padding:7px 10px"><div style="height:25px;border-radius:6px;background:#f2b33d"></div><b>Oro de la Fruta</b><p>#f2b33d · selección · 10,1:1</p></div>
+    <div class="card" style="padding:7px 10px"><div style="height:25px;border-radius:6px;background:#3fae6a"></div><b>Verde escama</b><p>#3fae6a · vida · 6,7:1</p></div>
+    <div class="card" style="padding:7px 10px"><div style="height:25px;border-radius:6px;background:#d8433a"></div><b>Rojo peligro</b><p>#d8433a · formas · 4,3:1</p></div>
+  </div>
+  <p class="mt" style="font-size:11.8px;color:var(--muted)"><b>Tipografías:</b> <span class="display" style="font-size:12px">Cinzel Decorative</span> en títulos y Outfit en textos y números (Google Fonts, OFL). <b>Identidad:</b> cada tierra cambia suelo y partículas; la serpiente se humaniza por etapas (verde, pálida, manos, rostro, piel). <b>Comodidad:</b> sin destellos ni parpadeos.</p>
+</section>
+
+<!-- 6b · AUDIO Y UI -->
+<section class="page" data-s="Audio y UI/UX"><div class="num">06</div>
+  <p class="kicker">Cómo suena y se navega</p><h2>Audio y UI/UX</h2>
+  <div class="cols mt" style="grid-template-columns:104mm 1fr;gap:15px">
+    <div>
+      <table class="tight">
+        <tr><th>SFX (WebAudio) · implementados</th><th>Diseño sonoro</th></tr>
+        <tr><td>Manzana</td><td>Cuadrada corta que sube</td></tr>
+        <tr><td>Material</td><td>Triangular ascendente</td></tr>
+        <tr><td>Fruta aparece / se marchita</td><td>Sube suave / sierra que cae</td></tr>
+        <tr><td>Muda</td><td>Tres notas descendentes</td></tr>
+        <tr><td>Poder y escudo</td><td>Barrido ascendente / descendente</td></tr>
+        <tr><td>Amiga se une / se pierde</td><td>Melodía de 3 notas / caída</td></tr>
+        <tr><td>Anillos y recuerdo</td><td>Clics suaves / acorde de 4 notas</td></tr>
+        <tr><td>Puzzle: error / puerta</td><td>Tono grave / secuencia que sube</td></tr>
+        <tr><td>Golpe al jefe / victoria</td><td>Impacto grave / 5 notas</td></tr>
+        <tr><td>Fin del juego</td><td>Caída grave</td></tr>
+        <tr><td>Botón de inicio</td><td>Pitido ascendente</td></tr>
+      </table>
+      <div class="card gold mt"><h3>Música de fondo <span class="tag todo">Pendiente</span></h3><p>La versión actual no tiene. Propuesta: bucle ambiental andino y lento, con timbre tipo flauta sobre fondo grave, generado con WebAudio. Una variante por tierra, pulso más rápido para el jefe, volumen bajo los SFX y respeto del botón de silencio.</p></div>
+    </div>
+    <div>
+      <img src="../img/boceto-hud.svg" alt="Boceto del HUD" style="display:block;width:118mm;margin:auto;border:1px solid var(--line);border-radius:10px">
+      <p style="color:var(--muted);font-size:11.5px;margin-top:6px">En batalla se muestran la vida del jefe (4 barras) y los poderes con recarga. En celular el texto se amplía. Sin barra de vida del héroe (un golpe termina el intento, salvo escudo) ni minimapa (todo el tablero es visible).</p>
+      <h3 class="mt">Flujo de menús</h3>
+      <div class="chips"><span class="chip hi">Menú: Nueva / Continuar</span><em>→</em><span class="chip">Historia</span><em>→</em><span class="chip hi">Juego</span><em>⇄</em><span class="chip">Pausa y sonido</span></div>
+      <div class="chips" style="margin-top:5px"><span class="chip hi">Juego</span><em>→ choque →</em><span class="chip">Fin del juego</span><em>→</em><span class="chip">Reintentar o menú (tecla M)</span></div>
+      <div class="chips" style="margin-top:5px"><span class="chip hi">Juego</span><em>→ fruta →</em><span class="chip">Espejo y recuerdo</span><em>→</em><span class="chip">Siguiente historia (tierras 1 a 4)</span></div>
+      <div class="chips" style="margin-top:5px"><span class="chip">Recuerdo 5</span><em>→</em><span class="chip">Puzzle</span><em>→</em><span class="chip">Batalla (se puede reintentar)</span><em>→</em><span class="chip">Final y créditos</span><em>→</em><span class="chip">Menú</span></div>
+      <p style="color:var(--muted);font-size:11.5px;margin-top:6px">«Continuar» solo aparece si hay partida y lleva a la etapa guardada. «Nueva partida» pide confirmación. El menú muestra récord y finales vistos.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · ALCANCE -->
+<section class="page roomy" data-s="Alcance MVP"><div class="num">07</div>
+  <p class="kicker">Aterrizado a la realidad del curso</p><h2>Alcance y MoSCoW</h2>
+  <div class="cols mt" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card" style="border-color:var(--scale);border-width:2px"><h3>Must Have</h3><p style="margin-bottom:6px">Sin esto no hay prototipo.</p>
+      <p><span class="tag ok">Hecho</span> Movimiento, manzanas, colisiones y reintento</p><p class="mt"><span class="tag ok">Hecho</span> Materiales → fruta → muda en 5 tierras</p><p class="mt"><span class="tag ok">Hecho</span> Victoria y derrota claras</p><p class="mt"><span class="tag ok">Hecho</span> Recuerdos, puzzle, jefe y 2 finales</p><p class="mt"><span class="tag ok">Hecho</span> Teclado, táctil, HUD y guardado</p></div>
+    <div class="card gold" style="border-width:2px"><h3>Should Have</h3><p style="margin-bottom:6px">Mejora, pero no bloquea.</p>
+      <p><span class="tag ok">Hecho</span> 5 enemigos, 5 amigas y 4 poderes</p><p class="mt"><span class="tag ok">Hecho</span> Efectos de sonido y silencio</p><p class="mt"><span class="tag todo">Pendiente</span> Música de fondo</p><p class="mt"><span class="tag todo">Parcial</span> Ilustraciones pintadas restantes</p><p class="mt"><span class="tag todo">Pendiente</span> Créditos de arte con IA en la web</p><p class="mt"><span class="tag todo">Pendiente</span> Rendimiento en celular real (niveles 4, 5 y batalla)</p><p class="mt"><span class="tag todo">Pendiente</span> Pruebas con jugadores y dificultad</p></div>
+    <div class="card" style="border-color:var(--red);border-width:2px"><h3>Won't Have</h3><p style="margin-bottom:6px">Fuera de esta versión.</p>
+      <p><b>Medallas, desafío y resumen por tierra:</b> no aportan al ciclo.</p><p class="mt"><b>Multijugador y ranking en línea:</b> requieren servidor y cuentas.</p><p class="mt"><b>Editor de niveles:</b> los 5 mapas manuales cubren la historia.</p><p class="mt"><b>Voces grabadas:</b> más costo y peso.</p><p class="mt"><b>App de tienda:</b> la web ya cubre PC y celular.</p></div>
+  </div>
+  <h3 style="margin-top:14px">Motor y herramientas</h3>
+  <table>
+    <tr><td style="width:17%">Motor</td><td style="width:33%">Phaser 3.80.1 (CDN), JavaScript sin compilación</td><td style="width:17%">Editor y apoyo</td><td>Visual Studio Code; Claude Code como asistente de IA</td></tr>
+    <tr><td>Arte</td><td>Phaser.Graphics; ilustraciones con IA en WebP</td><td>Repositorio</td><td><a style="color:var(--light)" href="https://github.com/2026B-sof-jueg-gr1/VELASQUEZ-CANDO-CAROL-ABIGAIL-jueg-gr3">GitHub</a> (develop → main)</td></tr>
+    <tr><td>Audio</td><td>WebAudio (osciladores)</td><td>Publicación</td><td>GitHub Pages; GitHub Actions + Butler hacia <a style="color:var(--light)" href="https://abi-cvc.itch.io/amaru">itch.io</a></td></tr>
+    <tr><td>Datos y guardado</td><td>js/data.js y localStorage</td><td>Pruebas</td><td>Modo ?debug=1: saltar etapas, validar mapas y medir FPS</td></tr>
+  </table>
+</section>
+
+<!-- CIERRE -->
+<section class="page cover" data-s="">
+  <img class="art" src="../../Snake/assets/historia/fruta_origen.webp" alt="La Fruta del Origen brota ante Inti">
+  <div class="veil"></div>
+  <div class="in" style="top:13mm;width:150mm">
+    <p class="kicker">Plan de producción</p>
+    <h2 style="font-size:31px">Del prototipo a la versión final</h2>
+    <table class="mt" style="width:142mm">
+      <tr><th>Orden y tarea</th><th>Terminado cuando…</th></tr>
+      <tr><td>1 · Pruebas con jugadores</td><td>3 personas o más juegan sin ayuda; se anota dónde mueren, el tiempo del nivel 1 y qué no entienden</td></tr>
+      <tr><td>2 · Rendimiento en celular</td><td>Niveles 4, 5 y batalla sin tirones, con FPS registrados</td></tr>
+      <tr><td>3 · Dificultad</td><td>Corregidos los problemas repetidos; nivel 1 en 2 a 3 min</td></tr>
+      <tr><td>4 · Créditos y música</td><td>Arte con IA acreditado; música que se puede silenciar</td></tr>
+      <tr><td>5 · Arte restante</td><td>Solo si sobra tiempo; el código sirve de respaldo</td></tr>
+    </table>
+    <table class="mt" style="width:142mm">
+      <tr><th>Riesgo</th><th>Mitigación</th></tr>
+      <tr><td>Demasiado contenido</td><td>Alcance congelado: probar y ajustar antes de añadir</td></tr>
+      <tr><td>Texto o controles en celular</td><td>Dispositivo real; botones de 44 px reales o más</td></tr>
+      <tr><td>Peso de ilustraciones</td><td>WebP, carga bajo demanda y respaldo con código</td></tr>
+      <tr><td>Dificultad injusta</td><td>Reglas de aparición, gracia en bordes y pruebas</td></tr>
+    </table>
+    <p class="display" style="font-size:21px;margin-top:15px">¿Te atreves a morder la fruta?</p>
+    <p style="margin-top:6px"><a class="chip hi" style="text-decoration:none;font-size:14px;font-weight:800" href="https://2026b-sof-jueg-gr1.github.io/VELASQUEZ-CANDO-CAROL-ABIGAIL-jueg-gr3/Snake/">▶ JUGAR AMARU</a></p>
+  </div>
+</section>
+
+<script>
+  // Pie de página y, para revisar el diseño, aviso de páginas cuyo contenido no cabe
+  const pages = [...document.querySelectorAll('.page')];
+  pages.forEach((p, i) => {
+    if (p.classList.contains('cover')) return;
+    p.insertAdjacentHTML('beforeend', '<div class="foot"><span>AMARU: LA FRUTA DEL ORIGEN · GDD</span><span>' + p.dataset.s.toUpperCase() + ' · ' + (i + 1) + ' / ' + pages.length + '</span></div>');
+  });
+  window.addEventListener('load', () => document.fonts.ready.then(() => {
+    const report = pages.map((p, i) => {
+      if (p.classList.contains('cover')) {
+        const inner = p.querySelector('.in');
+        return i + 1 + ':' + Math.round(p.getBoundingClientRect().bottom - inner.getBoundingClientRect().bottom);
+      }
+      const limit = p.querySelector('.foot').getBoundingClientRect().top;
+      const low = Math.max(...[...p.querySelectorAll('*')].filter((e) => !e.closest('.foot') && !e.matches('.num')).map((e) => e.getBoundingClientRect().bottom));
+      return i + 1 + ':' + Math.round(limit - low);
+    });
+    document.body.dataset.margen = report.join(' ');
+  }));
+</script>
+</body>
+</html>
