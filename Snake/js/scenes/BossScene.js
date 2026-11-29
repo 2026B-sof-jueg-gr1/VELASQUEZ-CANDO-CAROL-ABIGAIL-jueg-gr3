@@ -111,8 +111,10 @@ class BossScene extends Phaser.Scene {
       const a = Phaser.Math.Clamp((t - B - k * 450) / 500, 0, 1) * (1 - Phaser.Math.Clamp((t - C) / 900, 0, 1));
       if (a <= 0) return;
       const cell = { x: 8 + k * 5, y: 26 };
-      drawSegmentShadow(g, cell);
-      drawSegment(g, cell, color, 0, 5);
+      drawBody(g, [{ x: -99, y: -99 }, cell], {
+        color: () => color, belly: () => mixColor(color, BELLY_CREAM, 0.6),
+        pattern: (i, px, gg) => scaleDiamond(gg, px, shade(color, -0.18))
+      });
     });
 
     // Y se juntan en la super serpiente
@@ -359,30 +361,9 @@ class BossScene extends Phaser.Scene {
 
   // ---------- Dibujo ----------
 
-  // La mega serpiente: relieve como la de Inti, pero oscura y con ojos rojos
+  // La mega serpiente: el mismo estilo que Inti, pero oscura, con ojos rojos y sin pañuelo
   drawBoss(g, cells, dir, retreat, freeze) {
-    cells.forEach((c) => drawSegmentShadow(g, c));
-    for (let i = cells.length - 1; i >= 0; i--) {
-      const t = cells.length > 1 ? i / (cells.length - 1) : 0;
-      const color = Phaser.Display.Color.GetColor(
-        Math.round(Phaser.Math.Linear(0x8a, 0x2d, t)), Math.round(Phaser.Math.Linear(0x25, 0x0f, t)), Math.round(Phaser.Math.Linear(0x45, 0x23, t)));
-      drawSegment(g, cells[i], i % 3 === 0 ? shade(color, 0.15) : color, 0, 1);
-    }
-    const h = cells[0];
-    const cx = h.x * CELL + CELL / 2, cy = h.y * CELL + CELL / 2 - 2;
-    g.lineStyle(1.5, 0xff6a6a, 0.8);
-    g.strokeRoundedRect(h.x * CELL + 1, h.y * CELL + 1, CELL - 2, CELL - 6, 6);
-    for (const side of [-1, 1]) {
-      const ex = cx + dir.x * 3 - dir.y * side * 4, ey = cy + dir.y * 3 + dir.x * side * 4;
-      g.fillStyle(0xff4040);
-      g.fillCircle(ex, ey, 3.2);
-      g.fillStyle(0x2a0a0a);
-      if (dir.x !== 0) g.fillEllipse(ex + dir.x * 0.5, ey, 3.2, 1.2); else g.fillEllipse(ex, ey + dir.y * 0.5, 1.2, 3.2);
-    }
-    if (freeze > 0) {
-      g.lineStyle(3, 0x9fd8f0, 0.9);
-      g.strokeCircle(cx, cy + 2, 14);
-    }
+    drawBossSnake(g, cells, dir, freeze);
   }
 
   // Los segmentos se redibujan solo cuando algo cambia (un paso, un golpe, un poder): un Graphics se vuelve a trazar
@@ -582,6 +563,8 @@ class BossScene extends Phaser.Scene {
     this.coilFront = this.add.graphics().setDepth(DEPTH.overlay + 3);
     artPerson(this.loseSkin, cx, feet, H, 0x3d5bd9, true);
     artPerson(this.loseGreen, cx, feet, H, PAL.scaleDark || 0x1f5a35, true, PAL.scale);
+    // el pañuelo de Inti, en el cuello, también al final
+    [this.loseSkin, this.loseGreen].forEach((g) => drawScarf(g, { x: cx, y: feet - H * 0.5 }, { x: cx, y: feet - H * 0.68 }, 2));
     this.tweens.add({ targets: this.loseShade, alpha: 0.92, duration: 500 });
     this.tweens.add({ targets: this.loseSkin, alpha: 1, duration: 600, delay: 200 });
     const prog = { v: 0 };
@@ -594,7 +577,7 @@ class BossScene extends Phaser.Scene {
 
   // La serpiente sube en espiral alrededor de Inti. Los tramos de atrás van detrás de la figura y los de adelante, delante.
   drawCoil(p, cx, feet, H) {
-    const N = 34, R = 58, turns = 3.4;
+    const N = 78, R = 58, turns = 3.4;
     const shown = Math.max(1, Math.floor(p * N));
     this.coilBack.clear(); this.coilFront.clear();
     const green = Phaser.Math.Clamp((p - 0.3) / 0.6, 0, 1);       // la piel se vuelve escama mientras la serpiente sube
@@ -607,12 +590,18 @@ class BossScene extends Phaser.Scene {
       const g = front ? this.coilFront : this.coilBack;
       const t = u;
       const color = Phaser.Display.Color.GetColor(Math.round(Phaser.Math.Linear(0x2d, 0x8a, t)), Math.round(Phaser.Math.Linear(0x0f, 0x25, t)), Math.round(Phaser.Math.Linear(0x23, 0x45, t)));
-      const r = 12 - u * 3;
+      const r = 12 - u * 3 + (i === shown - 1 ? 1.5 : 0);
+      const belly = mixColor(color, 0xb59a8a, 0.4);
       g.fillStyle(0x000000, 0.3); g.fillCircle(x + 2, y + 4, r);
-      g.fillStyle(color); g.fillCircle(x, y, r);
-      g.fillStyle(shade(color, 0.2), 0.8); g.fillCircle(x - r * 0.25, y - r * 0.3, r * 0.45);
-      if (i === shown - 1) {            // la cabeza, con ojos rojos
-        g.fillStyle(0xff4040); g.fillCircle(x - 4, y - 3, 2.6); g.fillCircle(x + 4, y - 3, 2.6);
+      g.fillStyle(belly); g.fillCircle(x, y + r * 0.25, r);                       // panza
+      g.fillStyle(color); g.fillCircle(x, y - r * 0.12, r * 0.86);                // lomo
+      g.fillStyle(shade(color, 0.32)); g.fillCircle(x - r * 0.3, y - r * 0.4, r * 0.22);
+      if (i % 5 === 0 && i < shown - 1) scaleDiamond(g, { x, y: y + 1.5 }, shade(color, -0.3), r / 12);
+      if (i === shown - 1) {            // la cabeza, con ojos rojos y pupila
+        for (const ex of [-4.5, 4.5]) {
+          g.fillStyle(0xff4040); g.fillCircle(x + ex, y - 3, 3.4);
+          g.fillStyle(0x2a0a0a); g.fillEllipse(x + ex, y - 3, 1.4, 3.4);
+        }
       }
     }
   }

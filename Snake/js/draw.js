@@ -11,7 +11,7 @@ function shade(color, amt) {
 // Colores de la serpiente en cada nivel: [cabeza, cola]. Va cambiando de serpiente a persona.
 const SKIN = [0xe3b48c, 0xa87c58];
 const STAGE_COLORS = {
-  1: [HEAD_COLOR, TAIL_COLOR],   // verde normal
+  1: [0x7ccf4a, 0x2b7a3c],       // verde hoja normal
   2: [0xb7e3c4, 0x6aa985],       // escamas más pálidas
   3: [0xb7e3c4, 0x6aa985],       // (más las manos)
   4: [0xb7e3c4, 0x6aa985],       // (la cabeza ya es una cara)
@@ -26,62 +26,166 @@ function segmentColor(i, len, stage = 1) {
   return C.GetColor(c.r, c.g, c.b);
 }
 
-// ---------- Dibujo con relieve ----------
+// ---------- La serpiente: cuerpo continuo, panza crema y pañuelo de Inti ----------
 
-function drawSegmentShadow(g, cell) {
-  g.fillStyle(0x000000, 0.35);
-  g.fillRoundedRect(cell.x * CELL + 3, cell.y * CELL + 5, CELL - 2, CELL - 3, 6);
+const BELLY_CREAM = 0xf1e6c0;
+const SCARF = { main: 0xe2552b, dark: 0xa63a1c, light: 0xf58a4f };
+const BODY_W = 16;            // grosor del cuerpo en px (la celda mide 20)
+const HEAD_R = 10.5;          // la cabeza es un poco más ancha que el cuerpo
+const MOSS_DARK = 0x3e5b2a;   // Musgo: verde musgo oscuro
+
+function mixColor(a, b, t) {
+  const m = (s) => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * t);
+  return (m(16) << 16) | (m(8) << 8) | m(0);
 }
 
-// Cada bloque tiene un lado oscuro (grosor), una cara superior y un brillo
-function drawSegment(g, cell, color, i, stage = 1) {
-  const x = cell.x * CELL + 1, y = cell.y * CELL + 1, s = CELL - 2;
-  g.fillStyle(shade(color, -0.4));
-  g.fillRoundedRect(x, y, s, s, 6);
-  g.fillStyle(color);
-  g.fillRoundedRect(x, y, s, s - 4, 6);
-  g.fillStyle(shade(color, 0.5), 0.8);
-  g.fillRoundedRect(x + 3, y + 2, s - 8, 4, 2);
-  // Rombo dorado en la espalda (como el dibujo de las escamas de la landing).
-  // En el nivel 5 casi no quedan escamas.
-  const every = stage >= 5 ? 4 : 2;
-  if (i > 0 && i % every === 0) {
-    const cx = x + s / 2, cy = y + (s - 4) / 2;
-    g.fillStyle(PAL.gold, stage >= 5 ? 0.4 : 0.7);
-    g.fillPoints([{ x: cx, y: cy - 4 }, { x: cx + 3.5, y: cy }, { x: cx, y: cy + 4 }, { x: cx - 3.5, y: cy }], true);
+// Centro (en px) de una celda; la serpiente se dibuja un poco arriba para dar relieve
+const cellPx = (c) => ({ x: c.x * CELL + CELL / 2, y: c.y * CELL + CELL / 2 - 2 });
+// Dos celdas seguidas (el tablero se conecta por los bordes: ahí no hay tramo que unir)
+const touching = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
+
+// Cuerpo continuo de una cadena de celdas: cada tramo se une al siguiente, también en las curvas.
+// o.color(i), o.belly(i), o.pattern(i, px, g, ancho). Del índice 1 en adelante (la cabeza se dibuja aparte).
+// Todo es opaco, salvo la sombra (un solo trazo), para que no se vean manchas en las uniones.
+function drawBody(g, cells, o) {
+  const n = cells.length;
+  const P = cells.map(cellPx);
+  // la cola se afina en los últimos 3 segmentos
+  const taper = o.taper || [0.5, 0.68, 0.86];
+  const width = (i) => (n > 5 && n - 1 - i < taper.length ? BODY_W * taper[n - 1 - i] : BODY_W);
+
+  // sombra: un trazo por cada tramo seguido de celdas
+  g.lineStyle(BODY_W - 1, 0x000000, 0.3);
+  let open = false;
+  for (let i = n - 1; i >= 1; i--) {
+    if (open && touching(cells[i], cells[i + 1])) g.lineTo(P[i].x + 1, P[i].y + 5);
+    else { if (open) g.strokePath(); g.beginPath(); g.moveTo(P[i].x + 1, P[i].y + 5); open = true; }
   }
+  if (open) g.strokePath();
+
+  // capas de cola a cabeza: panza (abajo), lomo (arriba) y brillo
+  const layers = [
+    { dx: 0, dy: 2.6, w: -2, col: (i) => o.belly(i) },
+    { dx: 0, dy: -1.5, w: -2, col: (i) => o.color(i) },
+    { dx: -2.5, dy: -3.5, w: -12.5, col: (i) => shade(o.color(i), 0.32) }
+  ];
+  // Cada tramo es un trapecio que va del ancho de un segmento al del siguiente, así la cola se afina sin escalones.
+  // Las amigas son cuentas redondas (un poco más gruesas) unidas por un cuello.
+  const quad = (x1, y1, w1, x2, y2, w2) => {
+    const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+    g.fillPoints([{ x: x1 + nx * w1 / 2, y: y1 + ny * w1 / 2 }, { x: x2 + nx * w2 / 2, y: y2 + ny * w2 / 2 },
+      { x: x2 - nx * w2 / 2, y: y2 - ny * w2 / 2 }, { x: x1 - nx * w1 / 2, y: y1 - ny * w1 / 2 }], true);
+  };
+  const layerW = (L, i) => { const k = width(i) / BODY_W; return Math.max(2, L.w < -5 ? 3.5 * k : width(i) + L.w * k); };
+  const bead = (i) => !!(o.bead && o.bead(i));
+  for (const L of layers) {
+    for (let i = n - 1; i >= 1; i--) {
+      const w = layerW(L, i), x = P[i].x + L.dx, y = P[i].y + L.dy;
+      const isB = bead(i), lw = isB && L.w > -5 ? w * 0.78 : w;
+      g.fillStyle(L.col(i));
+      g.fillCircle(x, y, (isB && L.w > -5 ? w * 1.1 : w) / 2);
+      for (const j of [i + 1, i - 1]) {
+        if (j < 0 || j >= n || !touching(cells[i], cells[j])) continue;
+        const wj = j >= 1 ? layerW(L, j) : w;
+        const mw = (isB || (j >= 1 && bead(j))) && L.w > -5 ? lw : (lw + wj) / 2;
+        quad(x, y, lw, (x + P[j].x + L.dx) / 2, (y + P[j].y + L.dy) / 2, mw);
+      }
+    }
+  }
+  // dibujo del lomo (escamas u hojas)
+  for (let i = n - 1; i >= 1; i--) o.pattern(i, P[i], g, width(i));
+}
+
+function scaleDiamond(g, px, color, s = 1) {
+  g.fillStyle(color);
+  g.fillPoints([{ x: px.x, y: px.y - 3.4 * s - 1.5 }, { x: px.x + 3.2 * s, y: px.y - 1.5 }, { x: px.x, y: px.y + 3.4 * s - 1.5 }, { x: px.x - 3.2 * s, y: px.y - 1.5 }], true);
+}
+
+function leafMark(g, px, i, color) {
+  const a = (i % 2 ? 1 : -1) * 0.8, ux = Math.cos(a), uy = Math.sin(a), tx = -uy, ty = ux;
+  const cx = px.x, cy = px.y - 1.5;
+  g.fillStyle(color);
+  g.fillPoints([{ x: cx - ux * 5, y: cy - uy * 5 }, { x: cx + tx * 2.4, y: cy + ty * 2.4 }, { x: cx + ux * 5, y: cy + uy * 5 }, { x: cx - tx * 2.4, y: cy - ty * 2.4 }], true);
+  g.lineStyle(1, shade(color, -0.4), 1);
+  g.lineBetween(cx - ux * 4, cy - uy * 4, cx + ux * 4, cy + uy * 4);
+}
+
+// El pañuelo rojo anaranjado de Inti, en el cuello: una banda con un nudo y dos puntas que ondean hacia atrás.
+// `from` es el centro del primer segmento y `to` el de la cabeza.
+function drawScarf(g, from, to, size = 1) {
+  let ux = to.x - from.x, uy = to.y - from.y;
+  const len = Math.hypot(ux, uy) || 1;
+  ux /= len; uy /= len;
+  const nx = -uy, ny = ux;
+  const p = { x: (from.x + to.x) / 2 - ux * 1.5 * size, y: (from.y + to.y) / 2 - uy * 1.5 * size };
+  const half = 9.6 * size;
+  const band = (col, w, ox, oy) => {
+    g.lineStyle(w, col, 1);
+    g.lineBetween(p.x - nx * half + ox, p.y - ny * half + oy, p.x + nx * half + ox, p.y + ny * half + oy);
+    g.fillStyle(col);
+    g.fillCircle(p.x - nx * half + ox, p.y - ny * half + oy, w / 2);
+    g.fillCircle(p.x + nx * half + ox, p.y + ny * half + oy, w / 2);
+  };
+  band(SCARF.dark, 6.4 * size, 0, 1.3);
+  band(SCARF.main, 5.2 * size, 0, 0);
+  band(SCARF.light, 1.6 * size, -ux * 0.8, -1.4);
+  // nudo en el lado de abajo o de la derecha y dos puntas hacia atrás
+  const s = (ny > 0 || (ny === 0 && nx > 0)) ? 1 : -1;
+  const k = { x: p.x + nx * s * half, y: p.y + ny * s * half };
+  const tail = (tx, ty, w, col) => { g.fillStyle(col); g.fillTriangle(k.x + nx * w, k.y + ny * w, k.x - nx * w, k.y - ny * w, tx, ty); };
+  tail(k.x - ux * 9 * size + nx * s * 5 * size, k.y - uy * 9 * size + ny * s * 5 * size, 2.1 * size, SCARF.dark);
+  tail(k.x - ux * 8 * size + nx * s * 0.5 * size, k.y - uy * 8 * size + ny * s * 0.5 * size + 1, 2.1 * size, SCARF.main);
+  g.fillStyle(SCARF.main); g.fillCircle(k.x, k.y, 3 * size);
+  g.fillStyle(SCARF.light); g.fillCircle(k.x - 0.8, k.y - 0.9, 1.1 * size);
+}
+
+// Cabeza: óvalo un poco más ancho que el cuerpo, con hocico y panza crema
+function drawHead(g, P, dir, color, belly, shadow = true) {
+  const dx = dir.x, dy = dir.y;
+  if (shadow) { g.fillStyle(0x000000, 0.3); g.fillCircle(P.x + 1, P.y + 5, HEAD_R - 0.5); }
+  const part = (oy, r, col) => { g.fillStyle(col); g.fillCircle(P.x, P.y + oy, r); g.fillCircle(P.x + dx * 5.5, P.y + oy + dy * 5.5, r * 0.72); };
+  part(3, HEAD_R + 0.5, belly);
+  part(-1.5, HEAD_R - 1.2, color);
+  g.fillStyle(shade(color, 0.32));
+  g.fillEllipse(P.x - 3 + dx * 2, P.y - 6.5 + dy * 2, 8, 3.2);
 }
 
 // `friendColors`: colores de las amigas que van al final de la cola (un segmento cada una)
 function drawSnake(g, snake, dir, shield, stage = 1, friendColors = []) {
-  snake.forEach((s) => drawSegmentShadow(g, s));
-  const bodyLen = Math.max(1, snake.length - friendColors.length);
-  for (let i = snake.length - 1; i >= 0; i--) {
-    const fi = i - bodyLen;
-    if (fi >= 0 && fi < friendColors.length) {
-      drawSegment(g, snake[i], friendColors[fi], 0, stage);   // segmento de amiga: sin rombos dorados
-      const fx = snake[i].x * CELL + CELL / 2, fy = snake[i].y * CELL + CELL / 2 - 2;
-      g.fillStyle(0xf2c14e);
-      g.fillCircle(fx, fy, 1.6);
-      continue;
+  const n = snake.length;
+  const bodyLen = Math.max(1, n - friendColors.length);
+  const moss = typeof FRIENDS !== 'undefined' ? FRIENDS.musgo.color : -1;
+  const isFriend = (i) => i >= bodyLen && i - bodyLen < friendColors.length;
+  const isMoss = (i) => isFriend(i) && friendColors[i - bodyLen] === moss;
+  const friendCol = (i) => (isMoss(i) ? MOSS_DARK : friendColors[i - bodyLen]);
+  const baseColor = (i) => segmentColor(i, bodyLen, stage);
+  const color = (i) => (isFriend(i) ? friendCol(i) : baseColor(i));
+  const o = {
+    taper: friendColors.length ? [0.85] : null,   // con amigas, la cola es la última amiga
+    bead: isFriend,
+    color,
+    belly: (i) => (isFriend(i) ? mixColor(friendCol(i), BELLY_CREAM, isMoss(i) ? 0.35 : 0.45) : mixColor(baseColor(i), BELLY_CREAM, stage >= 5 ? 0.8 : 0.78)),
+    pattern: (i, px, gg, w) => {
+      if (isMoss(i)) leafMark(gg, px, i, 0x86ad55);
+      else if (isFriend(i)) scaleDiamond(gg, px, shade(friendCol(i), -0.18), w / BODY_W);
+      else if (stage < 5 || i % 3 === 0) scaleDiamond(gg, px, shade(color(i), stage >= 5 ? -0.1 : -0.2), w / BODY_W);
     }
-    // Desde el nivel 4 la cabeza es de piel (una cara)
-    const color = i === 0 && stage >= 4 ? SKIN[0] : segmentColor(i, bodyLen, stage);
-    drawSegment(g, snake[i], color, i, stage);
-  }
+  };
+  drawBody(g, snake, o);
 
-  const h = snake[0];
-  const cx = h.x * CELL + CELL / 2;
-  const cy = h.y * CELL + CELL / 2 - 2;
+  const hp = cellPx(snake[0]);
+  const headColor = stage >= 4 ? SKIN[0] : baseColor(0);
+  drawHead(g, hp, dir, headColor, stage >= 4 ? shade(SKIN[0], 0.15) : mixColor(headColor, BELLY_CREAM, 0.78));
+  const cx = hp.x, cy = hp.y;
 
-  // Contorno fino en la cabeza
-  g.lineStyle(1.5, stage >= 4 ? 0x7a5338 : PAL.gold, 0.7);
-  g.strokeRoundedRect(h.x * CELL + 1, h.y * CELL + 1, CELL - 2, CELL - 6, 6);
+  // El pañuelo de Inti, entre la cabeza y el primer segmento (en todos los niveles)
+  if (n > 1 && touching(snake[0], snake[1])) drawScarf(g, cellPx(snake[1]), hp);
+  else drawScarf(g, { x: hp.x - dir.x * 10, y: hp.y - dir.y * 10 }, hp);
 
   // Nivel 3 en adelante: dos manitas en los costados de la cabeza
   if (stage >= 3) {
     for (const side of [-1, 1]) {
-      const hx = cx - dir.y * side * 11 + dir.x * 1, hy = cy + dir.x * side * 11 + dir.y * 1 + 2;
+      const hx = cx - dir.y * side * 12.5 + dir.x * 1, hy = cy + dir.x * side * 12.5 + dir.y * 1 + 2;
       g.fillStyle(SKIN[0]);
       g.fillCircle(hx, hy, 3.6);
       g.lineStyle(1, 0x7a5338, 0.8);
@@ -93,33 +197,65 @@ function drawSnake(g, snake, dir, shield, stage = 1, friendColors = []) {
 
   if (shield) {
     g.lineStyle(2, PAL.gold, 0.9);
-    g.strokeCircle(cx, cy + 2, 13);
+    g.strokeCircle(cx, cy + 2, 14.5);
   }
 
   for (const side of [-1, 1]) {
-    const ex = cx + dir.x * 3 - dir.y * side * 4;
-    const ey = cy + dir.y * 3 + dir.x * side * 4;
+    const ex = cx + dir.x * 3.5 - dir.y * side * 5.2;
+    const ey = cy + dir.y * 3.5 + dir.x * side * 5.2 - 1;
     if (stage >= 4) {
       // Ojos humanos: blanco, iris café y pupila
       g.fillStyle(0xffffff);
-      g.fillCircle(ex, ey, 3.4);
+      g.fillCircle(ex, ey, 3.6);
       g.fillStyle(0x6b4423);
-      g.fillCircle(ex + dir.x * 0.8, ey + dir.y * 0.8, 1.9);
+      g.fillCircle(ex + dir.x * 0.8, ey + dir.y * 0.8, 2.1);
       g.fillStyle(PAL.bg);
-      g.fillCircle(ex + dir.x * 0.9, ey + dir.y * 0.9, 0.9);
+      g.fillCircle(ex + dir.x * 0.9, ey + dir.y * 0.9, 1);
     } else {
-      // Ojos dorados con pupila vertical de serpiente, mirando hacia donde avanza
+      // Ojos grandes dorados con pupila vertical de serpiente, mirando hacia donde avanza
       g.fillStyle(0xf2c14e);
-      g.fillCircle(ex, ey, 3.2);
+      g.fillCircle(ex, ey, 4.2);
       g.fillStyle(PAL.bg);
-      if (dir.x !== 0) g.fillEllipse(ex + dir.x * 0.5, ey, 3.2, 1.2); else g.fillEllipse(ex, ey + dir.y * 0.5, 1.2, 3.2);
+      if (dir.x !== 0) g.fillEllipse(ex + dir.x * 0.8, ey, 3.4, 1.5); else g.fillEllipse(ex, ey + dir.y * 0.8, 1.5, 3.4);
+      g.fillStyle(0xfff3c4);
+      g.fillCircle(ex - 1.2, ey - 1.4, 0.9);
     }
   }
   // Boquita de la cara
   if (stage >= 4) {
     g.lineStyle(1.2, 0x7a3a2a, 0.9);
-    const mx = cx + dir.x * 6, my = cy + dir.y * 6 + 2;
+    const mx = cx + dir.x * 7, my = cy + dir.y * 7 + 1;
     g.lineBetween(mx - dir.y * 2.5, my + dir.x * 2.5, mx + dir.y * 2.5, my - dir.x * 2.5);
+  }
+}
+
+// La mega serpiente: el mismo estilo, pero oscura, con ojos rojos y sin pañuelo
+function drawBossSnake(g, cells, dir, freeze) {
+  const n = cells.length;
+  const base = (i) => {
+    const t = n > 1 ? i / (n - 1) : 0;
+    return Phaser.Display.Color.GetColor(Math.round(Phaser.Math.Linear(0x8a, 0x2d, t)), Math.round(Phaser.Math.Linear(0x25, 0x0f, t)), Math.round(Phaser.Math.Linear(0x45, 0x23, t)));
+  };
+  const color = (i) => (i % 3 === 0 ? shade(base(i), 0.15) : base(i));
+  drawBody(g, cells, {
+    color,
+    belly: (i) => mixColor(base(i), 0xb59a8a, 0.4),
+    pattern: (i, px, gg, w) => scaleDiamond(gg, px, shade(color(i), -0.3), w / BODY_W)
+  });
+  const hp = cellPx(cells[0]);
+  drawHead(g, hp, dir, base(0), mixColor(base(0), 0xb59a8a, 0.4));
+  g.lineStyle(1.5, 0xff6a6a, 0.6);
+  g.strokeCircle(hp.x, hp.y - 1.5, HEAD_R - 1.2);
+  for (const side of [-1, 1]) {
+    const ex = hp.x + dir.x * 3.5 - dir.y * side * 5.2, ey = hp.y + dir.y * 3.5 + dir.x * side * 5.2 - 1;
+    g.fillStyle(0xff4040);
+    g.fillCircle(ex, ey, 4.2);
+    g.fillStyle(0x2a0a0a);
+    if (dir.x !== 0) g.fillEllipse(ex + dir.x * 0.8, ey, 3.4, 1.5); else g.fillEllipse(ex, ey + dir.y * 0.8, 1.5, 3.4);
+  }
+  if (freeze > 0) {
+    g.lineStyle(3, 0x9fd8f0, 0.9);
+    g.strokeCircle(hp.x, hp.y + 2, 15);
   }
 }
 
