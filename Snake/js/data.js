@@ -116,6 +116,7 @@ const BOSS_TEXT = {
   solo: 'Pero Inti no tenía amigos a quienes llamar. Peleará con lo que tiene.',
   skip: 'ESPACIO o toca: saltar',
   help: 'Flechas / WASD / deslizar: moverte  ·  1 a 5 o toca el ícono: poder de una amiga  ·  P: pausa',
+  helpTouch: 'Desliza para moverte  ·  toca un ícono para usar su poder',
   defeat: 'La serpiente envuelve a Inti…',
   defeatSub: 'Su forma humana empieza a desvanecerse',
   retry: 'ESPACIO o toca: reintentar la batalla   ·   M: menú',
@@ -139,11 +140,11 @@ const PUZZLE = {
 // Miniserpientes amigas. `power` es lo que harán en la batalla final; `rings` son los anillos de su recuerdo;
 // `hint` es el aviso del reto ({n} = segundos o avance).
 const FRIENDS = {
-  musgo: { name: 'Musgo', color: 0x3fae6a, memory: 'trepar', power: 'Escudo: aguanta un golpe', rings: 2, hint: 'Musgo está atrapada: llega a ella en {n} s' },
-  duna: { name: 'Duna', color: 0xe0b469, memory: 'mochila', power: 'Golpe doble: el siguiente daño cuenta por dos', rings: 2, hint: 'Duna tiene sed: llévale el agua de oasis' },
-  escarcha: { name: 'Escarcha', color: 0xcfe6f2, memory: 'curandero', power: 'Congela a la mega serpiente por 5 s', rings: 3, hint: 'Escarcha está congelada: pasa a su lado ({n}/3)' },
-  brasa: { name: 'Brasa', color: 0xe2512f, memory: 'arbol', power: 'Corte: le quita el 30 % de la cola', rings: 3, hint: 'Brasa es una culebra de lava: esquívala ({n}/3)' },
-  luna: { name: 'Luna', color: 0x3d5bd9, memory: 'entrada', power: 'Visión: marca hacia dónde se mueve', rings: 3, hint: 'Luna se perdió en la oscuridad: sigue las luciérnagas ({n}/5)' }
+  musgo: { name: 'Musgo', color: 0x3fae6a, memory: 'trepar', power: 'Escudo: aguanta un golpe', rings: 2, hint: 'Musgo: llega a ella en {n} s' },
+  duna: { name: 'Duna', color: 0xe0b469, memory: 'mochila', power: 'Golpe doble: el siguiente daño cuenta por dos', rings: 2, hint: 'Duna: llévale el agua del oasis' },
+  escarcha: { name: 'Escarcha', color: 0xcfe6f2, memory: 'curandero', power: 'Congela a la mega serpiente por 5 s', rings: 3, hint: 'Escarcha: pasa a su lado ({n}/3)' },
+  brasa: { name: 'Brasa', color: 0xe2512f, memory: 'arbol', power: 'Corte: le quita el 30 % de la cola', rings: 3, hint: 'Brasa: esquívala ({n}/3)' },
+  luna: { name: 'Luna', color: 0x3d5bd9, memory: 'entrada', power: 'Visión: marca hacia dónde se mueve', rings: 3, hint: 'Luna: sigue las luciérnagas ({n}/5)' }
 };
 
 // Recuerdos. `orden` (1 a 10) es la posición correcta para el puzzle final.

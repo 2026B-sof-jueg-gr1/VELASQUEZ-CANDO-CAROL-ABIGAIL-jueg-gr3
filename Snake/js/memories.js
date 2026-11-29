@@ -340,8 +340,27 @@ function makeArtTexture(scene, key, drawFn) {
   return key;
 }
 
-// Elige la textura de una ilustración por su nombre: un recuerdo, una de la historia o 'land:N'
+// ---------- Ilustraciones pintadas (opcionales) ----------
+// Cada ilustración puede tener una versión pintada: se pone el archivo assets/historia/<nombre>.webp (unos 768 x 768 px,
+// menos de 200 KB) y el juego la usa en lugar del dibujo hecho con código. Si el archivo no existe o no carga, se usa el dibujo.
+// <nombre> es el de la ilustración con ':' cambiado por '_': ver artImageName y artImageKeys.
+function artImageName(name) {
+  return name.replace(':', '_');
+}
+
+// Todos los nombres posibles de archivo: los 10 recuerdos, las ilustraciones de la historia, una por tierra y una por quien lleva la fruta
+function artImageKeys() {
+  const keys = Object.keys(MEMORY_ART).concat(Object.keys(STORY_ART).filter((k) => k !== 'land' && k !== 'portador'));
+  for (let i = 0; i < 5; i++) keys.push('land_' + i);
+  Object.keys(FRIENDS).concat('guardiana').forEach((id) => keys.push('carry_' + id));
+  return keys;
+}
+
+// Elige la textura de una ilustración por su nombre: la pintada si cargó; si no, el dibujo hecho con código
+// (un recuerdo, una de la historia, 'land:N' o 'carry:id'). Las pintadas pueden tener cualquier tamaño: usar setDisplaySize.
 function artTexture(scene, name) {
+  const painted = 'img-' + artImageName(name);
+  if (scene.textures.exists(painted)) return painted;
   if (name.startsWith('carry:')) { const id = name.slice(6); return makeArtTexture(scene, 'art-carry-' + id, (g) => STORY_ART.portador(g, id)); }
   if (name.startsWith('land:')) { const i = Number(name.slice(5)); return makeArtTexture(scene, 'art-land-' + i, (g) => STORY_ART.land(g, i)); }
   if (MEMORY_ART[name]) return makeArtTexture(scene, 'art-m-' + name, MEMORY_ART[name]);

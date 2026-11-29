@@ -6,9 +6,20 @@ const MARGIN = CELL;  // el anillo exterior (marco de piedras o brillo) mide una
 const GAME_W = COLS * CELL + MARGIN * 2; // 840
 // Franja del HUD (puntos, nivel, récord, materiales) encima del tablero, fuera del área de juego.
 // El tablero de 40 x 30 celdas y el anillo del marco no cambian: el lienzo solo crece en alto.
-const HUD_H = 60;
-const HUD_CY = -MARGIN - HUD_H / 2;          // y (en coordenadas del tablero) del centro de la franja: -50
-const GAME_H = ROWS * CELL + MARGIN * 2 + HUD_H; // 700
+//   - Celular (pantalla estrecha): la franja es más alta (84 en vez de 60) para que el texto escalado quepa en dos renglones.
+//   - Pantalla táctil: hay además una franja inferior de 110 para el botón de pausa y los poderes de la batalla,
+//     así no tapan el tablero. En escritorio sin pantalla táctil no existe y todo queda igual.
+// Se deciden una sola vez al cargar la página.
+const _q = new URLSearchParams(window.location.search);
+const TOUCH = (_q.get('debug') === '1' && _q.get('touch') === '1') || 'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0;
+const DS_FORCE = _q.get('debug') === '1' ? parseFloat(_q.get('ds')) || 0 : 0;   // solo debug: simula la escala de un celular (0,43 = 360 px)
+const NARROW = Math.min(window.innerWidth, window.innerHeight) < 600;
+const HUD_H = NARROW ? 84 : 60;
+const HUD_CY = -MARGIN - HUD_H / 2;          // y (en coordenadas del tablero) del centro de la franja de arriba
+const BOTTOM_H = TOUCH ? 110 : 0;
+const BAR_CY = ROWS * CELL + MARGIN + BOTTOM_H / 2;   // y del centro de la franja de abajo (675)
+const GAME_H = ROWS * CELL + MARGIN * 2 + HUD_H + BOTTOM_H;
+const PLAY_CY = GAME_H / 2 - MARGIN - HUD_H;          // centro vertical del lienzo visible en las escenas de juego
 
 // Paleta de Amaru: la misma que usa la landing page (styles.css)
 const PAL = {

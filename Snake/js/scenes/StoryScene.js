@@ -43,7 +43,7 @@ class StoryScene extends Phaser.Scene {
     if (this.artFrame) this.artFrame.destroy();
     const key = page.art ? artTexture(this, page.art) : null;
     if (key) {
-      this.artImage = this.add.image(400, 215, key).setAlpha(0);
+      this.artImage = this.add.image(400, 215, key).setDisplaySize(240, 240).setAlpha(0);
       const maskShape = this.make.graphics({ add: false });
       maskShape.fillStyle(0xffffff);
       maskShape.fillCircle(400, 215, 118);

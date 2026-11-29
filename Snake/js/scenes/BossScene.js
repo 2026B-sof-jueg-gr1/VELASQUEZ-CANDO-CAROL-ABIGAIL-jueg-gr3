@@ -33,16 +33,17 @@ class BossScene extends Phaser.Scene {
     this.appleG = [];
     this.visionG = this.add.graphics().setDepth(DEPTH.fx - 0.5);
     this.hudStrip = createHudStrip(this);
+    createBottomBar(this);
     this.hudG = this.add.graphics().setDepth(DEPTH.hud);
     this.burst = this.add.particles(0, 0, 'dot', { speed: { min: 60, max: 220 }, lifespan: 600, scale: { start: 1, end: 0 }, tint: PAL.red, emitting: false }).setDepth(DEPTH.fx);
 
     this.friendColors = this.friendIds.map((id) => FRIENDS[id].color);
     this.phase = 'none';
     this.paused = false;
-    this.hudLabel = this.add.text(400, HUD_CY + 19, 'Mega serpiente', { ...TEXT, fontSize: '13px', color: PAL.muted }).setOrigin(0.5).setDepth(DEPTH.hud);
+    this.hudLabel = this.add.text(400, HUD_CY + HUD_H * 0.3, 'Mega serpiente', { ...TEXT, fontSize: '13px', color: PAL.muted }).setOrigin(0.5).setDepth(DEPTH.hud);
     this.buildPowerIcons();
     this.pauseLayer = this.add.container(0, 0, [
-      this.add.rectangle(400, 270, GAME_W, GAME_H, PAL.bg, 0.65),
+      this.add.rectangle(400, PLAY_CY, GAME_W, GAME_H, PAL.bg, 0.65),
       this.add.text(400, 280, 'Pausa', { ...TITLE, fontSize: '48px' }).setOrigin(0.5),
       this.add.text(400, 335, isTouch(this) ? 'Toca ▶ para continuar' : 'P o Esc para continuar', { ...TEXT, fontSize: '18px', color: PAL.muted }).setOrigin(0.5)
     ]).setVisible(false).setDepth(DEPTH.overlay);
@@ -131,7 +132,7 @@ class BossScene extends Phaser.Scene {
     this.playerG.setAlpha(1);
     this.introPlayer = null;
     this.hudLabel.setVisible(true);
-    this.powerIcons.forEach((i) => i.setVisible(!this.iconBig));
+    this.powerIcons.forEach((i) => i.setVisible(!this.iconBig && !TOUCH));
     this.startBattle();
   }
 
@@ -161,7 +162,7 @@ class BossScene extends Phaser.Scene {
     this.apples = [];
     for (let i = 0; i < BOSS.apples; i++) this.spawnApple();
     const names = this.friendIds.slice().sort((a, b) => BOSS_POWERS[a].key - BOSS_POWERS[b].key).map((id) => BOSS_POWERS[id].key + ' ' + BOSS_POWERS[id].name).join(' · ');
-    this.showToast(BOSS_TEXT.help + (names ? ' — ' + names : ''), 4500);
+    this.showToast(TOUCH ? BOSS_TEXT.helpTouch : BOSS_TEXT.help + (names ? ' — ' + names : ''), 4500);
     this.drawAll(0);
   }
 
@@ -275,7 +276,7 @@ class BossScene extends Phaser.Scene {
   buildTouchUi() {
     const r = touchRadius(this, 20);
     this.pauseBtn = isTouch(this)
-      ? makeRoundButton(this, 800 - r - 6, 600 - r - 6, r, DEPTH.overlay + 1, () => (this.paused ? 'play' : 'pause'), () => this.togglePause())
+      ? makeRoundButton(this, 800 - r - 6, BAR_CY, r, DEPTH.overlay + 1, () => (this.paused ? 'play' : 'pause'), () => this.togglePause())
       : null;
     this.soundBtn = makeSoundButton(this, 400, 430, Math.max(r, 30), DEPTH.overlay + 1);
     this.soundBtn.g.setVisible(false);
@@ -287,7 +288,7 @@ class BossScene extends Phaser.Scene {
 
   relayoutUi() {
     const r = touchRadius(this, 20);
-    if (this.pauseBtn) this.pauseBtn.setPos(800 - r - 6, 600 - r - 6, r);
+    if (this.pauseBtn) this.pauseBtn.setPos(800 - r - 6, BAR_CY, r);
     this.soundBtn.setPos(400, 430, Math.max(r, 30));
     this.soundLabel.setY(430 + Math.max(r, 30) + 14);
   }
@@ -306,7 +307,7 @@ class BossScene extends Phaser.Scene {
   // Los íconos miden al menos 44 px reales: el radio de diseño se calcula con la escala actual de la pantalla
   // (en un celular vertical de 360 px el lienzo se escala ~0,43, así que salen de ~104 px de diseño).
   iconRadius() {
-    const ds = this.scale.displaySize.width / this.scale.gameSize.width || 1;
+    const ds = DS_FORCE || this.scale.displaySize.width / this.scale.gameSize.width || 1;
     return Phaser.Math.Clamp(Math.ceil(46 / ds / 2), 28, 52);
   }
 
@@ -326,11 +327,13 @@ class BossScene extends Phaser.Scene {
     const r = this.iconRadius(), big = r > 40, gap = big ? 10 : 16;
     this.iconBig = big;
     const total = ids.length * (2 * r) + (ids.length - 1) * gap;
-    const y = big ? 600 - r - 4 : 546;
+    const y = TOUCH ? BAR_CY : big ? 600 - r - 4 : 546;     // con pantalla táctil van en la franja de abajo, fuera del tablero
+    const { small } = hudFonts(this);
+    this.hudLabel.setFontSize(Math.round(small * 0.9)).setPosition(400, HUD_CY + HUD_H * 0.3);
     ids.forEach((id, i) => {
       const x = 400 - total / 2 + r + i * (2 * r + gap);
       // el número de la tecla solo se muestra con íconos chicos (en celular no hay teclado)
-      const label = this.add.text(x, y + r + 12, String(BOSS_POWERS[id].key), { ...TEXT, fontSize: '16px', fontStyle: '800', color: CSS.goldLight, stroke: '#0b1410', strokeThickness: 4 }).setOrigin(0.5).setDepth(DEPTH.hud + 1).setVisible(!big && this.phase === 'battle');
+      const label = this.add.text(x, y + r + 12, String(BOSS_POWERS[id].key), { ...TEXT, fontSize: '16px', fontStyle: '800', color: CSS.goldLight, stroke: '#0b1410', strokeThickness: 4 }).setOrigin(0.5).setDepth(DEPTH.hud + 1).setVisible(!big && !TOUCH && this.phase === 'battle');
       this.powerIcons.push(label);
       this.iconRects.push({ id, x, y, r });
     });
@@ -421,7 +424,7 @@ class BossScene extends Phaser.Scene {
     for (let i = 0; i < BOSS.hits; i++) {
       const x = 400 - total / 2 + i * (w + gap);
       const alive = i < BOSS.hits - this.hits;
-      const by = HUD_CY - 24;     // las barras de vida van en la franja de arriba
+      const by = HUD_CY - HUD_H * 0.4;     // las barras de vida van en la franja de arriba
       g.fillStyle(PAL.surface, 1);
       g.fillRoundedRect(x - 2, by, w + 4, 22, 6);
       g.fillStyle(alive ? 0xc23a5a : PAL.line, alive ? 1 : 0.5);
@@ -433,7 +436,7 @@ class BossScene extends Phaser.Scene {
       const cd = this.cooldown ? (this.cooldown[id] || 0) : 0;
       const ready = cd <= 0;
       const color = FRIENDS[id].color;
-      const k = r / 28, soft = this.iconBig ? 0.7 : 1;      // íconos grandes: algo transparentes para ver el tablero
+      const k = r / 28, soft = this.iconBig && !TOUCH ? 0.7 : 1;      // íconos grandes: algo transparentes para ver el tablero
       g.fillStyle(PAL.bg, 0.88 * soft);
       g.fillCircle(x, y, r + 3);
       g.fillStyle(color, (ready ? 1 : 0.5) * soft);
@@ -542,7 +545,7 @@ class BossScene extends Phaser.Scene {
 
   showToast(text, ms) {
     if (this.toast) this.toast.destroy();
-    this.toast = this.add.text(400, 66, text, { ...TEXT, fontSize: '15px', color: CSS.goldLight, backgroundColor: 'rgba(11,20,16,0.82)', padding: { x: 10, y: 4 }, align: 'center', wordWrap: { width: 700 } })
+    this.toast = this.add.text(400, 66, text, { ...TEXT, fontSize: Math.max(15, hudFonts(this).small) + 'px', color: CSS.goldLight, backgroundColor: 'rgba(11,20,16,0.82)', padding: { x: 10, y: 4 }, align: 'center', wordWrap: { width: 700 } })
       .setOrigin(0.5, 0).setDepth(DEPTH.hud);
     this.tweens.add({ targets: this.toast, alpha: 0, delay: ms, duration: 500, onComplete: () => { if (this.toast) { this.toast.destroy(); this.toast = null; } } });
   }
@@ -572,7 +575,7 @@ class BossScene extends Phaser.Scene {
     this.iconRects = [];
     if (this.toast) { this.toast.destroy(); this.toast = null; }
     const cx = 400, feet = 450, H = 200;
-    this.loseShade = this.add.rectangle(400, 270, GAME_W, GAME_H, PAL.bg, 1).setDepth(DEPTH.overlay).setAlpha(0);
+    this.loseShade = this.add.rectangle(400, PLAY_CY, GAME_W, GAME_H, PAL.bg, 1).setDepth(DEPTH.overlay).setAlpha(0);
     this.coilBack = this.add.graphics().setDepth(DEPTH.overlay + 1);
     this.loseSkin = this.add.graphics().setDepth(DEPTH.overlay + 2).setAlpha(0);
     this.loseGreen = this.add.graphics().setDepth(DEPTH.overlay + 2).setAlpha(0);

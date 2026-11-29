@@ -33,12 +33,12 @@ class MemoryRingScene extends Phaser.Scene {
 
     // Cada anillo es la misma imagen, recortada a un círculo más pequeño y girada.
     // Los de adentro se dibujan encima de los de afuera.
-    const key = makeArtTexture(this, 'art-m-' + id, MEMORY_ART[id]);
+    const key = artTexture(this, id);
     this.angles = [];
     this.images = [];
     for (let i = 0; i < this.n; i++) {
       const rOut = this.R * (this.n - i) / this.n;
-      const img = this.add.image(this.cx, this.cy, key).setDepth(i).setScale(this.R / 120);
+      const img = this.add.image(this.cx, this.cy, key).setDepth(i).setDisplaySize(this.R * 2, this.R * 2);
       const shape = this.make.graphics({ add: false });
       shape.fillStyle(0xffffff);
       shape.fillCircle(this.cx, this.cy, rOut);

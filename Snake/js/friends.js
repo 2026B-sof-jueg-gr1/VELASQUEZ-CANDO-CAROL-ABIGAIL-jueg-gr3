@@ -212,7 +212,7 @@ class FriendDirector {
   tick_duna() {
     this.drawFriend();
     const hasWater = GameState.materials >= 2;
-    this.hint.setText(hasWater ? 'Duna: ¡llévale el agua que juntaste!' : this.def.hint);
+    this.hint.setText(hasWater ? 'Duna: ¡dale el agua que juntaste!' : this.def.hint);
     if (this.headNear(0)) {
       if (hasWater) return this.join();
       if (this.t - this.lastThirst > 2500) {

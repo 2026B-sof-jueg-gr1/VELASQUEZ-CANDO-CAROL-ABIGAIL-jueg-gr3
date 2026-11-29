@@ -41,7 +41,7 @@ class EndingScene extends Phaser.Scene {
   buildChoose() {
     const cx = 400, cy = 112, R = 84;
     const key = artTexture(this, 'guardiana_aparece');
-    const img = this.add.image(cx, cy, key).setScale(0.7);
+    const img = this.add.image(cx, cy, key).setDisplaySize(168, 168);
     const shape = this.make.graphics({ add: false });
     shape.fillStyle(0xffffff); shape.fillCircle(cx, cy, R);
     img.setMask(shape.createGeometryMask());

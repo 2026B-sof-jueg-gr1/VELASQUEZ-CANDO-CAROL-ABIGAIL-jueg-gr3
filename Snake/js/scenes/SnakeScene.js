@@ -72,19 +72,25 @@ class SnakeScene extends Phaser.Scene {
     this.placeAt(this.foodGfx, this.food);
 
     // El HUD va en la franja de arriba, fuera del tablero: izquierda puntos (y poderes activos debajo),
-    // centro nivel (y el aviso de la amiga debajo), derecha récord y los 3 materiales
+    // centro nivel (y el aviso de la amiga debajo), derecha récord y los 3 materiales.
+    // El texto se escala con la pantalla (al menos unos 12 px reales): ver layoutHud.
     this.hudStrip = createHudStrip(this);
-    this.scoreText = this.add.text(6, HUD_CY - 11, 'Puntos: 0', HUD_TEXT).setOrigin(0, 0.5).setDepth(DEPTH.hud);
-    this.levelText = this.add.text(400, HUD_CY - 11, '', HUD_TEXT).setOrigin(0.5).setDepth(DEPTH.hud);
-    this.bestText = this.add.text(800, HUD_CY - 14, 'Récord: ' + this.best, HUD_TEXT).setOrigin(1, 0.5).setDepth(DEPTH.hud);
-    this.effectsText = this.add.text(6, HUD_CY + 14, '', { ...HUD_TEXT, fontSize: '14px', color: CSS.goldLight }).setOrigin(0, 0.5).setDepth(DEPTH.hud).setVisible(false);
-    // Los 3 espacios de materiales, arriba a la derecha
-    this.slots = [0, 1, 2].map((i) => this.add.graphics({ x: 735 + i * 28, y: HUD_CY + 14 }).setDepth(DEPTH.hud).setScale(0.78));
+    createBottomBar(this);
+    this.scoreText = this.add.text(6, 0, 'Puntos: 0', HUD_TEXT).setOrigin(0, 0.5).setDepth(DEPTH.hud);
+    this.levelText = this.add.text(400, 0, '', HUD_TEXT).setOrigin(0.5).setDepth(DEPTH.hud);
+    this.bestText = this.add.text(800, 0, 'Récord: ' + this.best, HUD_TEXT).setOrigin(1, 0.5).setDepth(DEPTH.hud);
+    this.effectsText = this.add.text(6, 0, '', { ...HUD_TEXT, color: CSS.goldLight }).setOrigin(0, 0.5).setDepth(DEPTH.hud).setVisible(false);
+    // Los 3 espacios de materiales, en la franja de arriba a la derecha
+    this.slots = [0, 1, 2].map(() => this.add.graphics().setDepth(DEPTH.hud));
+    this._hudSig = '';
+    this.layoutHud();
+    this.scale.on('resize', this.layoutHud, this);
+    this.events.once('shutdown', () => this.scale.off('resize', this.layoutHud, this));
     this.updateLevelText();
     this.drawSlots();
 
     this.pauseLayer = this.add.container(0, 0, [
-      this.add.rectangle(400, 270, GAME_W, GAME_H, PAL.bg, 0.65),
+      this.add.rectangle(400, PLAY_CY, GAME_W, GAME_H, PAL.bg, 0.65),
       this.add.text(400, 280, 'Pausa', { ...TITLE, fontSize: '48px' }).setOrigin(0.5),
       this.add.text(400, 335, isTouch(this) ? 'Toca ▶ para continuar' : 'P o Esc para continuar', { ...TEXT, fontSize: '18px', color: PAL.muted }).setOrigin(0.5)
     ]).setVisible(false).setDepth(DEPTH.overlay);
@@ -168,12 +174,44 @@ class SnakeScene extends Phaser.Scene {
     if (this.paused) this.tweens.pauseAll(); else this.tweens.resumeAll();
   }
 
+  // Coloca el HUD de la franja con el tamaño de letra que toca según la pantalla
+  layoutHud() {
+    const { main, small, f } = hudFonts(this);
+    const r1 = HUD_CY - HUD_H * 0.19, r2 = HUD_CY + HUD_H * 0.24;
+    this.scoreText.setFontSize(main).setPosition(6, r1);
+    this.levelText.setFontSize(main).setPosition(400, r1);
+    this.bestText.setFontSize(main).setPosition(800, r1);
+    this.effectsText.setFontSize(small).setPosition(6, r2);
+    const sr = 12.5 * f, sp = 28 * f;
+    this.slotsLeft = 800 - 2 * sr - 2 * sp - 4;        // borde izquierdo de los 3 espacios (los avisos no pasan de aquí)
+    this.slots.forEach((g, i) => g.setScale(0.78 * f).setPosition(800 - sr - 2 - (2 - i) * sp, r2));
+    this.placeHint();
+  }
+
+  // El aviso del reto de la amiga va en el segundo renglón, centrado; si choca con los poderes activos de la
+  // izquierda o con los materiales de la derecha, se corre o se achica un poco para no pisarlos
+  placeHint() {
+    const h = this.friends && this.friends.hint;
+    if (!h) return;
+    const { small } = hudFonts(this);
+    const r2 = HUD_CY + HUD_H * 0.24;
+    const L = this.effectsText.visible ? 6 + this.effectsText.width + 14 : 6;
+    const R = this.slotsLeft - 10;
+    let fs = small;
+    h.setFontSize(fs);
+    while (h.width > R - L && fs > small * 0.7) { fs -= 1; h.setFontSize(fs); }
+    let cx = 400;
+    if (cx - h.width / 2 < L) cx = L + h.width / 2;
+    if (cx + h.width / 2 > R) cx = R - h.width / 2;
+    h.setPosition(cx, r2);
+  }
+
   // Botón de pausa (solo con pantalla táctil, abajo a la derecha) y de sonido (dentro de la pausa).
   // Miden al menos 44 px reales: el radio se calcula con la escala actual de la pantalla.
   buildTouchUi() {
     const r = touchRadius(this, 20);
     this.pauseBtn = isTouch(this)
-      ? makeRoundButton(this, 800 - r - 6, 600 - r - 6, r, DEPTH.overlay + 1, () => (this.paused ? 'play' : 'pause'), () => this.togglePause())
+      ? makeRoundButton(this, 800 - r - 6, BAR_CY, r, DEPTH.overlay + 1, () => (this.paused ? 'play' : 'pause'), () => this.togglePause())
       : null;
     this.soundBtn = makeSoundButton(this, 400, 430, Math.max(r, 30), DEPTH.overlay + 1);
     this.soundBtn.g.setVisible(false);
@@ -185,7 +223,7 @@ class SnakeScene extends Phaser.Scene {
 
   relayoutUi() {
     const r = touchRadius(this, 20);
-    if (this.pauseBtn) this.pauseBtn.setPos(800 - r - 6, 600 - r - 6, r);
+    if (this.pauseBtn) this.pauseBtn.setPos(800 - r - 6, BAR_CY, r);
     this.soundBtn.setPos(400, 430, Math.max(r, 30));
     this.soundLabel.setY(430 + Math.max(r, 30) + 14);
   }
@@ -201,6 +239,8 @@ class SnakeScene extends Phaser.Scene {
 
   update(time, delta) {
     if (this.dead || this.paused || this.busy) return;
+    const sig = (this.friends.hint ? this.friends.hint.text : '') + '|' + this.effectsText.text;
+    if (sig !== this._hudSig) { this._hudSig = sig; this.placeHint(); }
     this.updatePowers(delta);
     this.updateFruit(delta);
     this.updateInvuln(delta, time);
@@ -368,7 +408,7 @@ class SnakeScene extends Phaser.Scene {
     GameState.save();
     this.drawSlots();
     const slot = this.slots[GameState.materials - 1];
-    this.tweens.add({ targets: slot, scale: 1.1, duration: 150, yoyo: true });
+    this.tweens.add({ targets: slot, scale: slot.scale * 1.4, duration: 150, yoyo: true });
     if (GameState.materials >= 3) this.spawnFruit();
     else this.floatText(this.snake[0].x * CELL + CELL / 2, this.snake[0].y * CELL - 14, def.name + ' ' + GameState.materials + '/3', CSS.goldLight);
   }
@@ -465,7 +505,7 @@ class SnakeScene extends Phaser.Scene {
     const cx = 400, cy = 270;
 
     const layer = this.add.container(0, 0).setDepth(DEPTH.overlay).setAlpha(0);
-    const dim = this.add.rectangle(400, 270, GAME_W, GAME_H, PAL.bg, 0.92);
+    const dim = this.add.rectangle(400, PLAY_CY, GAME_W, GAME_H, PAL.bg, 0.92);
     const glass = this.add.graphics({ x: cx, y: cy });
     glass.fillStyle(0x0f1d17);
     glass.fillEllipse(0, 0, 240, 320);
@@ -752,7 +792,7 @@ class SnakeScene extends Phaser.Scene {
     }
 
     const over = (obj) => obj.setDepth(DEPTH.overlay);
-    over(this.add.rectangle(400, 270, GAME_W, GAME_H, PAL.bg, 0.78));
+    over(this.add.rectangle(400, PLAY_CY, GAME_W, GAME_H, PAL.bg, 0.78));
     over(this.add.text(400, 230, won ? '¡Ganaste!' : 'Fin del juego', {
       ...TITLE, fontSize: '56px'
     }).setOrigin(0.5));

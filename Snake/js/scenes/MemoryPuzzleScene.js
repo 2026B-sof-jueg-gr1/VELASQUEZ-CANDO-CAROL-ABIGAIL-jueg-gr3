@@ -151,7 +151,7 @@ class MemoryPuzzleScene extends Phaser.Scene {
     const s = this.size;
     order.forEach((id, home) => {
       const key = artTexture(this, id);
-      const img = this.add.image(0, 0, key).setScale((s - 8) / 240);
+      const img = this.add.image(0, 0, key).setDisplaySize(s - 8, s - 8);
       const frame = this.add.graphics();
       frame.fillStyle(0x000000, 0.4);
       frame.fillRoundedRect(-s / 2 + 2, -s / 2 + 4, s, s, 8);
@@ -570,7 +570,7 @@ class MemoryPuzzleScene extends Phaser.Scene {
   showFilmFrame(i) {
     const id = this.film[i];
     const key = artTexture(this, id);
-    const img = this.add.image(400, 262, key).setScale(1.9).setAlpha(0).setDepth(51);
+    const img = this.add.image(400, 262, key).setDisplaySize(456, 456).setAlpha(0).setDepth(51);
     const frame = this.add.graphics().setDepth(52).setAlpha(0);
     frame.lineStyle(5, PAL.gold);
     frame.strokeRect(400 - 228, 262 - 228, 456, 456);

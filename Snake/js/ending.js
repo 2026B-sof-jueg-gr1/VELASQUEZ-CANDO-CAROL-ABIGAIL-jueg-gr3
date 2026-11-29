@@ -83,6 +83,15 @@ function validateEndings() {
   ['despedida', 'casa_llegada', 'hermana_sana'].forEach((n) => { try { STORY_ART[n](stub); } catch (e) { problems.push('finales: la ilustración ' + n + ' falla: ' + e.message); } });
   Object.keys(FRIENDS).concat('guardiana').forEach((id) => { try { STORY_ART.portador(stub, id); } catch (e) { problems.push('finales: la ilustración del portador ' + id + ' falla: ' + e.message); } });
 
+  // ilustraciones pintadas: todas las que usa la historia tienen un nombre de archivo previsto (assets/historia/<nombre>.webp)
+  const files = new Set(artImageKeys());
+  const used = STORY.intro.concat(STORY.finale).map((p) => p.art).filter(Boolean)
+    .concat([0, 1, 2, 3, 4].map((i) => 'land:' + i), Object.keys(MEMORIES));
+  ['casa', 'guardian'].forEach((id) => sets.forEach((f) => endingPages(id, f).forEach((p) => used.push(p.art))));
+  used.forEach((n) => { if (!files.has(artImageName(n))) problems.push('arte: la ilustración "' + n + '" no tiene nombre de archivo previsto'); });
+  // avisos de las amigas: cortos, para que quepan en la franja del HUD con letra grande en celular
+  Object.keys(FRIENDS).forEach((id) => { if (FRIENDS[id].hint.replace('{n}', '3').length > 36) problems.push('amigas: el aviso de ' + id + ' es muy largo para la franja'); });
+
   // créditos
   const lines = creditsLines().map((l) => l.t);
   if (!lines.includes(STUDIO.name)) problems.push('créditos: falta el nombre del estudio');

@@ -36,14 +36,13 @@ const HUD_STYLE = { ...TEXT, fontSize: '18px', backgroundColor: 'rgba(11,20,16,0
 // Radio de diseño para que el botón mida al menos 44 px reales con la escala actual de la pantalla
 // (en un celular vertical de 360 px el lienzo se escala ~0,43: sale de ~104 px de diseño). `min` es el radio en escritorio.
 function touchRadius(scene, min = 20) {
-  const ds = scene.scale.displaySize.width / scene.scale.gameSize.width || 1;
+  const ds = DS_FORCE || scene.scale.displaySize.width / scene.scale.gameSize.width || 1;
   return Phaser.Math.Clamp(Math.ceil(46 / ds / 2), min, 52);
 }
 
 // ¿Hay pantalla táctil? (en debug, ?touch=1 lo simula para poder verlo en el escritorio)
-const FORCE_TOUCH = DEBUG && new URLSearchParams(window.location.search).get('touch') === '1';
-function isTouch(scene) {
-  return FORCE_TOUCH || !!(scene.sys.game.device.input && scene.sys.game.device.input.touch);
+function isTouch() {
+  return TOUCH;
 }
 
 // Dibuja el ícono de un botón en (0,0) con tamaño de radio 20 (se escala con `k`)
@@ -123,7 +122,7 @@ function toggleFps(scene) {
 // En las escenas de juego (`play`) el tablero queda debajo de la franja del HUD. En las demás, el diseño de 800 x 600
 // se centra en el lienzo (sobra un poco de aire arriba y abajo).
 function frameCamera(scene, play = false) {
-  scene.cameras.main.setScroll(-MARGIN, play ? -(MARGIN + HUD_H) : -(MARGIN + HUD_H / 2));
+  scene.cameras.main.setScroll(-MARGIN, play ? -(MARGIN + HUD_H) : -(GAME_H - 600) / 2);
 }
 
 // Posición de un punto de pantalla (p.x, p.y) en las coordenadas de diseño de la escena
@@ -134,6 +133,27 @@ function toWorld(scene, x, y) {
 
 // Franja del HUD: fondo oscuro encima del tablero (de y = -80 a -20), sin tapar ninguna celda ni el marco
 const HUD_TEXT = { ...TEXT, fontSize: '18px' };
+
+// Tamaños del texto del HUD según la escala de la pantalla: al menos unos 12 px reales (en un celular vertical de
+// 360 px el lienzo se escala ~0,43, así que salen ~28 px de diseño). En escritorio quedan en 18 y 14.
+function hudFonts(scene) {
+  const ds = DS_FORCE || scene.scale.displaySize.width / scene.scale.gameSize.width || 1;
+  const main = Phaser.Math.Clamp(Math.ceil(12 / ds), 18, 28);
+  const small = Phaser.Math.Clamp(Math.ceil(12 / ds), 14, 28);
+  return { main, small, f: main / 18 };
+}
+
+// Franja de abajo (solo en pantallas táctiles): botón de pausa y poderes de la batalla, fuera del tablero
+function createBottomBar(scene) {
+  if (!BOTTOM_H) return null;
+  const y0 = ROWS * CELL + MARGIN;
+  const g = scene.add.graphics().setDepth(DEPTH.hud - 1);
+  g.fillStyle(PAL.bg, 1);
+  g.fillRect(-MARGIN, y0, GAME_W, BOTTOM_H);
+  g.lineStyle(2, PAL.line, 1);
+  g.lineBetween(-MARGIN, y0 + 1, GAME_W - MARGIN, y0 + 1);
+  return g;
+}
 function createHudStrip(scene) {
   const g = scene.add.graphics().setDepth(DEPTH.hud - 1);
   g.fillStyle(PAL.bg, 1);
