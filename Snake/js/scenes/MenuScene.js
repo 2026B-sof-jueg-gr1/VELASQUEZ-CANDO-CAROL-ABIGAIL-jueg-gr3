@@ -6,7 +6,8 @@ class MenuScene extends Phaser.Scene {
   create() {
     frameCamera(this);
     makeTextures(this);
-    createScenario(this, 0);
+    // el fondo se estira para cubrir todo el lienzo (que ahora es más alto: tiene la franja del HUD en las escenas de juego)
+    createScenario(this, 0).image.setScale(GAME_H / 600);
 
     // Serpiente decorativa persiguiendo una manzana
     const snake = [];

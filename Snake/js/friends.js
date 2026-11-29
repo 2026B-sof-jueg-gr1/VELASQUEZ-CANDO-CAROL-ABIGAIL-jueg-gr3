@@ -112,8 +112,9 @@ class FriendDirector {
     this.retry = 0;
     this.g = null;
     this.label = null;
-    this.hint = scene.add.text(400, 36, '', { ...TEXT, fontSize: '15px', color: CSS.goldLight, backgroundColor: 'rgba(11,20,16,0.78)', padding: { x: 10, y: 3 } })
-      .setOrigin(0.5, 0).setDepth(DEPTH.hud).setVisible(false);
+    // el aviso del reto va en la franja del HUD, debajo del nombre del nivel
+    this.hint = scene.add.text(400, HUD_CY + 14, '', { ...TEXT, fontSize: '14px', color: CSS.goldLight })
+      .setOrigin(0.5).setDepth(DEPTH.hud).setVisible(false);
     this.t = 0;
     this.timeLeft = 0;
     this.near = false;

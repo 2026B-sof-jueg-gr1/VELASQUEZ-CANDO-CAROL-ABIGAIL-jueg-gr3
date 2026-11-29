@@ -59,9 +59,10 @@ class MemoryPuzzleScene extends Phaser.Scene {
 
     this.input.keyboard.addCapture('LEFT,RIGHT,UP,DOWN,SPACE,ENTER,BACKSPACE,ESC');
     this.input.keyboard.on('keydown', (e) => this.handleKey(e.code));
-    this.input.on('pointerdown', (p) => this.onDown(p.x - MARGIN, p.y - MARGIN));
-    this.input.on('pointermove', (p) => this.onMove(p.x - MARGIN, p.y - MARGIN));
-    this.input.on('pointerup', (p) => this.onUp(p.x - MARGIN, p.y - MARGIN));
+    const at = (p) => toWorld(this, p.x, p.y);
+    this.input.on('pointerdown', (p) => { const w = at(p); this.onDown(w.x, w.y); });
+    this.input.on('pointermove', (p) => { const w = at(p); this.onMove(w.x, w.y); });
+    this.input.on('pointerup', (p) => { const w = at(p); this.onUp(w.x, w.y); });
   }
 
   // ---------- Dibujo ----------

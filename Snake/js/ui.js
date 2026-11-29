@@ -120,6 +120,25 @@ function toggleFps(scene) {
 
 // Las escenas se diseñaron en 800 x 600. El lienzo mide 840 x 640 (con el anillo del marco),
 // así que se corre la cámara una celda: las coordenadas de siempre siguen valiendo.
-function frameCamera(scene) {
-  scene.cameras.main.setScroll(-MARGIN, -MARGIN);
+// En las escenas de juego (`play`) el tablero queda debajo de la franja del HUD. En las demás, el diseño de 800 x 600
+// se centra en el lienzo (sobra un poco de aire arriba y abajo).
+function frameCamera(scene, play = false) {
+  scene.cameras.main.setScroll(-MARGIN, play ? -(MARGIN + HUD_H) : -(MARGIN + HUD_H / 2));
+}
+
+// Posición de un punto de pantalla (p.x, p.y) en las coordenadas de diseño de la escena
+function toWorld(scene, x, y) {
+  const c = scene.cameras.main;
+  return { x: x + c.scrollX, y: y + c.scrollY };
+}
+
+// Franja del HUD: fondo oscuro encima del tablero (de y = -80 a -20), sin tapar ninguna celda ni el marco
+const HUD_TEXT = { ...TEXT, fontSize: '18px' };
+function createHudStrip(scene) {
+  const g = scene.add.graphics().setDepth(DEPTH.hud - 1);
+  g.fillStyle(PAL.bg, 1);
+  g.fillRect(-MARGIN, -MARGIN - HUD_H, GAME_W, HUD_H);
+  g.lineStyle(2, PAL.line, 1);
+  g.lineBetween(-MARGIN, -MARGIN - 1, GAME_W - MARGIN, -MARGIN - 1);
+  return g;
 }

@@ -71,7 +71,8 @@ class MemoryRingScene extends Phaser.Scene {
       if (this.pressedButton) { this.pressedButton = false; return; }
       if (this.done) return this.proceed();
       const dx = p.upX - p.downX, dy = p.upY - p.downY;
-      const ring = this.ringAt(p.downX - MARGIN, p.downY - MARGIN);
+      const dw = toWorld(this, p.downX, p.downY);
+      const ring = this.ringAt(dw.x, dw.y);
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) {
         if (ring >= 0) this.select(ring);
       } else if (Math.abs(dx) > Math.abs(dy) && ring >= 0) {

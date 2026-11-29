@@ -18,7 +18,7 @@ class BossScene extends Phaser.Scene {
   }
 
   create() {
-    frameCamera(this);
+    frameCamera(this, true);
     makeTextures(this);
     this.cameras.main.fadeIn(500, 11, 20, 16);
     createScenario(this, BOSS.arena.scenario);
@@ -32,16 +32,17 @@ class BossScene extends Phaser.Scene {
     this.rider.setVisible(false);                         // solo se ve en la batalla
     this.appleG = [];
     this.visionG = this.add.graphics().setDepth(DEPTH.fx - 0.5);
+    this.hudStrip = createHudStrip(this);
     this.hudG = this.add.graphics().setDepth(DEPTH.hud);
     this.burst = this.add.particles(0, 0, 'dot', { speed: { min: 60, max: 220 }, lifespan: 600, scale: { start: 1, end: 0 }, tint: PAL.red, emitting: false }).setDepth(DEPTH.fx);
 
     this.friendColors = this.friendIds.map((id) => FRIENDS[id].color);
     this.phase = 'none';
     this.paused = false;
-    this.hudLabel = this.add.text(400, 40, 'Mega serpiente', { ...TEXT, fontSize: '14px', color: PAL.muted }).setOrigin(0.5).setDepth(DEPTH.hud);
+    this.hudLabel = this.add.text(400, HUD_CY + 19, 'Mega serpiente', { ...TEXT, fontSize: '13px', color: PAL.muted }).setOrigin(0.5).setDepth(DEPTH.hud);
     this.buildPowerIcons();
     this.pauseLayer = this.add.container(0, 0, [
-      this.add.rectangle(400, 300, GAME_W, GAME_H, PAL.bg, 0.65),
+      this.add.rectangle(400, 270, GAME_W, GAME_H, PAL.bg, 0.65),
       this.add.text(400, 280, 'Pausa', { ...TITLE, fontSize: '48px' }).setOrigin(0.5),
       this.add.text(400, 335, isTouch(this) ? 'Toca ▶ para continuar' : 'P o Esc para continuar', { ...TEXT, fontSize: '18px', color: PAL.muted }).setOrigin(0.5)
     ]).setVisible(false).setDepth(DEPTH.overlay);
@@ -53,7 +54,8 @@ class BossScene extends Phaser.Scene {
     this.tapped = false;
     this.input.on('pointerdown', (p) => {
       if (this.input.hitTestPointer(p).length) { this.swipe = null; this.tapped = true; return; }   // un botón, no un giro
-      this.onDown(p.x - MARGIN, p.y - MARGIN);
+      const w = toWorld(this, p.x, p.y);
+      this.onDown(w.x, w.y);
     });
     this.input.on('pointermove', (p) => this.onMove(p));
     this.input.on('pointerup', () => { this.swipe = null; });
@@ -419,11 +421,12 @@ class BossScene extends Phaser.Scene {
     for (let i = 0; i < BOSS.hits; i++) {
       const x = 400 - total / 2 + i * (w + gap);
       const alive = i < BOSS.hits - this.hits;
-      g.fillStyle(PAL.bg, 0.85);
-      g.fillRoundedRect(x - 2, 8, w + 4, 22, 6);
+      const by = HUD_CY - 24;     // las barras de vida van en la franja de arriba
+      g.fillStyle(PAL.surface, 1);
+      g.fillRoundedRect(x - 2, by, w + 4, 22, 6);
       g.fillStyle(alive ? 0xc23a5a : PAL.line, alive ? 1 : 0.5);
-      g.fillRoundedRect(x, 10, w, 18, 5);
-      if (alive) { g.fillStyle(0xff8aa0, 0.45); g.fillRoundedRect(x + 3, 12, w - 6, 5, 3); }
+      g.fillRoundedRect(x, by + 2, w, 18, 5);
+      if (alive) { g.fillStyle(0xff8aa0, 0.45); g.fillRoundedRect(x + 3, by + 4, w - 6, 5, 3); }
     }
     // íconos de los poderes, con la recarga como un cuarto que se apaga
     this.iconRects.forEach(({ id, x, y, r }) => {
@@ -518,7 +521,7 @@ class BossScene extends Phaser.Scene {
 
   onDown(x, y) {
     this.tapped = false;
-    this.swipe = { x: x + MARGIN, y: y + MARGIN };
+    this.swipe = { x: this.input.activePointer.x, y: this.input.activePointer.y };
     if (this.phase === 'intro') { this.endIntro(); this.tapped = true; return; }
     if (this.phase === 'lose') { if (this.loseReady) this.scene.restart({ skipIntro: true }); return; }
     if (this.phase !== 'battle') return;
@@ -569,7 +572,7 @@ class BossScene extends Phaser.Scene {
     this.iconRects = [];
     if (this.toast) { this.toast.destroy(); this.toast = null; }
     const cx = 400, feet = 450, H = 200;
-    this.loseShade = this.add.rectangle(400, 300, GAME_W, GAME_H, PAL.bg, 1).setDepth(DEPTH.overlay).setAlpha(0);
+    this.loseShade = this.add.rectangle(400, 270, GAME_W, GAME_H, PAL.bg, 1).setDepth(DEPTH.overlay).setAlpha(0);
     this.coilBack = this.add.graphics().setDepth(DEPTH.overlay + 1);
     this.loseSkin = this.add.graphics().setDepth(DEPTH.overlay + 2).setAlpha(0);
     this.loseGreen = this.add.graphics().setDepth(DEPTH.overlay + 2).setAlpha(0);

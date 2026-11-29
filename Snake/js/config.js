@@ -4,7 +4,11 @@ const COLS = 40; // 800 / 20
 const ROWS = 30; // 600 / 20
 const MARGIN = CELL;  // el anillo exterior (marco de piedras o brillo) mide una celda a cada lado
 const GAME_W = COLS * CELL + MARGIN * 2; // 840
-const GAME_H = ROWS * CELL + MARGIN * 2; // 640
+// Franja del HUD (puntos, nivel, récord, materiales) encima del tablero, fuera del área de juego.
+// El tablero de 40 x 30 celdas y el anillo del marco no cambian: el lienzo solo crece en alto.
+const HUD_H = 60;
+const HUD_CY = -MARGIN - HUD_H / 2;          // y (en coordenadas del tablero) del centro de la franja: -50
+const GAME_H = ROWS * CELL + MARGIN * 2 + HUD_H; // 700
 
 // Paleta de Amaru: la misma que usa la landing page (styles.css)
 const PAL = {
