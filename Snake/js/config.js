@@ -3,23 +3,26 @@ const CELL = 20;
 const COLS = 40; // 800 / 20
 const ROWS = 30; // 600 / 20
 const MARGIN = CELL;  // el anillo exterior (marco de piedras o brillo) mide una celda a cada lado
-const GAME_W = COLS * CELL + MARGIN * 2; // 840
-// Franja del HUD (puntos, nivel, récord, materiales) encima del tablero, fuera del área de juego.
-// El tablero de 40 x 30 celdas y el anillo del marco no cambian: el lienzo solo crece en alto.
-//   - Celular (pantalla estrecha): la franja es más alta (84 en vez de 60) para que el texto escalado quepa en dos renglones.
-//   - Pantalla táctil: hay además una franja inferior de 110 para el botón de pausa y los poderes de la batalla,
-//     así no tapan el tablero. En escritorio sin pantalla táctil no existe y todo queda igual.
-// Se deciden una sola vez al cargar la página.
+// Pantallas táctiles: el juego se ve en HORIZONTAL (LAND). El lienzo mide 640 de alto (el tablero de 800 x 600 con su marco)
+// y es tan ancho como la pantalla: a los lados del tablero quedan dos columnas, una con la cruceta y otra con el HUD.
+// En escritorio todo queda como antes: lienzo de 840 de ancho, franja del HUD arriba.
+// Se decide una sola vez al cargar la página. Para probarlo en el escritorio: ?debug=1&touch=1 con una ventana de 780 x 360.
 const _q = new URLSearchParams(window.location.search);
 const TOUCH = (_q.get('debug') === '1' && _q.get('touch') === '1') || 'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0;
-const DS_FORCE = _q.get('debug') === '1' ? parseFloat(_q.get('ds')) || 0 : 0;   // solo debug: simula la escala de un celular (0,43 = 360 px)
+const LAND = TOUCH;
+const DS_FORCE = _q.get('debug') === '1' ? parseFloat(_q.get('ds')) || 0 : 0;   // solo debug: simula la escala de pantalla (0,5625 = celular de 360 px de alto)
 const NARROW = Math.min(window.innerWidth, window.innerHeight) < 600;
-const HUD_H = NARROW ? 84 : 60;
+// Ancho del lienzo en horizontal: 1390 (proporción 20:9, la de casi todos los celulares). Deja unos 150 px reales a cada lado
+// del tablero para la cruceta y el HUD. En pantallas más anchas sobran franjas oscuras a los lados; en pantallas más
+// cuadradas (16:9, tabletas) todo se escala un poco más chico, pero cabe.
+const GAME_W = LAND ? 1390 : COLS * CELL + MARGIN * 2;   // 840 en escritorio
+// Franja del HUD (puntos, nivel, récord, materiales) encima del tablero, solo en escritorio.
+const HUD_H = LAND ? 0 : NARROW ? 84 : 60;
 const HUD_CY = -MARGIN - HUD_H / 2;          // y (en coordenadas del tablero) del centro de la franja de arriba
-const BOTTOM_H = TOUCH ? 110 : 0;
-const BAR_CY = ROWS * CELL + MARGIN + BOTTOM_H / 2;   // y del centro de la franja de abajo (675)
+const BOTTOM_H = 0;
+const BAR_CY = ROWS * CELL + MARGIN + BOTTOM_H / 2;
 const GAME_H = ROWS * CELL + MARGIN * 2 + HUD_H + BOTTOM_H;
-const PLAY_CY = GAME_H / 2 - MARGIN - HUD_H;          // centro vertical del lienzo visible en las escenas de juego
+const PLAY_CY = LAND ? GAME_H / 2 - MARGIN : GAME_H / 2 - MARGIN - HUD_H;          // centro vertical del lienzo visible en las escenas de juego
 
 // Paleta de Amaru: la misma que usa la landing page (styles.css)
 const PAL = {

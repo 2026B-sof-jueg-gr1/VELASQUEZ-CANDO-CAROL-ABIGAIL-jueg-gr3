@@ -95,6 +95,8 @@ class SnakeScene extends Phaser.Scene {
       this.add.text(400, 335, isTouch(this) ? 'Toca ▶ para continuar' : 'P o Esc para continuar', { ...TEXT, fontSize: '18px', color: PAL.muted }).setOrigin(0.5)
     ]).setVisible(false).setDepth(DEPTH.overlay);
     this.buildTouchUi();
+    // Horizontal (táctil): cruceta en una columna al lado del tablero; usa la misma cola de giros que el teclado
+    this.dpad = LAND ? createDpad(this, (d) => this.turn(d)) : null;
     autoFps(this);
 
     this.input.keyboard.addCapture('UP,DOWN,LEFT,RIGHT,SPACE');
@@ -176,6 +178,7 @@ class SnakeScene extends Phaser.Scene {
 
   // Coloca el HUD de la franja con el tamaño de letra que toca según la pantalla
   layoutHud() {
+    if (LAND) return this.layoutHudSide();
     const { main, small, f } = hudFonts(this);
     const r1 = HUD_CY - HUD_H * 0.19, r2 = HUD_CY + HUD_H * 0.24;
     this.scoreText.setFontSize(main).setPosition(6, r1);
@@ -188,12 +191,38 @@ class SnakeScene extends Phaser.Scene {
     this.placeHint();
   }
 
+  // Horizontal: el HUD va en una columna a un lado del tablero (la otra tiene la cruceta): puntos, nivel, récord,
+  // materiales, poderes activos y el aviso de la amiga, uno debajo del otro
+  layoutHudSide() {
+    const L = sideLayout(this), c = L.hud;
+    const { main, small, f } = hudFonts(this);
+    const w = c.x1 - c.x0;
+    let y = L.top;
+    const place = (t, size) => { t.setOrigin(0, 0).setFontSize(size).setWordWrapWidth(w).setPosition(c.x0, y); y += size * 1.4; };
+    place(this.scoreText, main);
+    place(this.levelText, main);
+    place(this.bestText, main);
+    y += 4;
+    const sr = 12.5 * f, sp = 28 * f;
+    this.slots.forEach((g, i) => g.setScale(0.78 * f).setPosition(c.x0 + sr + 2 + i * sp, y + sr));
+    y += 2 * sr + 8;
+    this._effY = y;
+    this.effectsText.setOrigin(0, 0).setFontSize(small).setWordWrapWidth(w).setPosition(c.x0, y);
+    this.placeHint();
+  }
+
   // El aviso del reto de la amiga va en el segundo renglón, centrado; si choca con los poderes activos de la
   // izquierda o con los materiales de la derecha, se corre o se achica un poco para no pisarlos
   placeHint() {
     const h = this.friends && this.friends.hint;
     if (!h) return;
     const { small } = hudFonts(this);
+    if (LAND) {
+      const c = sideLayout(this).hud;
+      h.setOrigin(0, 0).setFontSize(small).setWordWrapWidth(c.x1 - c.x0)
+        .setPosition(c.x0, this._effY + (this.effectsText.visible ? this.effectsText.height + 6 : 0));
+      return;
+    }
     const r2 = HUD_CY + HUD_H * 0.24;
     const L = this.effectsText.visible ? 6 + this.effectsText.width + 14 : 6;
     const R = this.slotsLeft - 10;
@@ -213,6 +242,10 @@ class SnakeScene extends Phaser.Scene {
     this.pauseBtn = isTouch(this)
       ? makeRoundButton(this, 800 - r - 6, BAR_CY, r, DEPTH.overlay + 1, () => (this.paused ? 'play' : 'pause'), () => this.togglePause())
       : null;
+    // Horizontal: pantalla completa (entra y sale) junto a la pausa, y el cambio de lado de la cruceta dentro de la pausa
+    this.fsBtn = LAND ? makeFullscreenButton(this, 0, 0, r, DEPTH.overlay + 1) : null;
+    this.sideToggle = LAND ? makeSideToggle(this, DEPTH.overlay + 1, () => this.relayoutSides()) : null;
+    if (this.sideToggle) { this.sideToggle.setVisible(false); this.sideToggle.input.enabled = false; }
     this.soundBtn = makeSoundButton(this, 400, 430, Math.max(r, 30), DEPTH.overlay + 1);
     this.soundBtn.g.setVisible(false);
     this.soundBtn.zone.input.enabled = false;
@@ -221,9 +254,21 @@ class SnakeScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.scale.off('resize', this.relayoutUi, this));
   }
 
+  // Cambió el lado de la cruceta: coloca de nuevo la cruz, el HUD y los botones
+  relayoutSides() {
+    if (this.dpad) this.dpad.layout();
+    this.layoutHudSide();
+    this.relayoutUi();
+  }
+
   relayoutUi() {
     const r = touchRadius(this, 20);
-    if (this.pauseBtn) this.pauseBtn.setPos(800 - r - 6, BAR_CY, r);
+    if (LAND) {
+      const L = sideLayout(this), c = L.hud, y = L.bottom - r;
+      if (this.pauseBtn) this.pauseBtn.setPos(c.x1 - r, y, r);
+      if (this.fsBtn) this.fsBtn.setPos(c.x1 - 3 * r - 14, y, r);
+      if (this.sideToggle) this.sideToggle.setPosition(400, 520);
+    } else if (this.pauseBtn) this.pauseBtn.setPos(800 - r - 6, BAR_CY, r);
     this.soundBtn.setPos(400, 430, Math.max(r, 30));
     this.soundLabel.setY(430 + Math.max(r, 30) + 14);
   }
@@ -234,6 +279,7 @@ class SnakeScene extends Phaser.Scene {
     this.soundLabel.setVisible(this.paused);
     this.soundBtn.zone.input.enabled = this.paused;
     this.soundBtn.redraw();
+    if (this.sideToggle) { this.sideToggle.setVisible(this.paused); this.sideToggle.input.enabled = this.paused; }
     if (this.pauseBtn) this.pauseBtn.redraw();
   }
 
@@ -771,6 +817,7 @@ class SnakeScene extends Phaser.Scene {
   gameOver(won = false, note = '') {
     this.dead = true;
     if (this.pauseBtn) { this.pauseBtn.g.setVisible(false); this.pauseBtn.zone.input.enabled = false; }
+    if (this.dpad) this.dpad.setVisible(false);
     // Los materiales de este nivel se conservan (ya están guardados en GameState)
     this.removeMaterial();
     this.removeFruit();

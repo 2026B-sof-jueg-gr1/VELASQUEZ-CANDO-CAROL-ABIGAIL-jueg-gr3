@@ -48,6 +48,9 @@ class BossScene extends Phaser.Scene {
       this.add.text(400, 335, isTouch(this) ? 'Toca ▶ para continuar' : 'P o Esc para continuar', { ...TEXT, fontSize: '18px', color: PAL.muted }).setOrigin(0.5)
     ]).setVisible(false).setDepth(DEPTH.overlay);
     this.buildTouchUi();
+    // Horizontal (táctil): cruceta en una columna y los poderes en la otra. Solo se ve durante la batalla.
+    this.dpad = LAND ? createDpad(this, (d) => { if (this.phase === 'battle' && !this.paused) this.turn(d); }) : null;
+    if (this.dpad) this.dpad.setVisible(false);
     autoFps(this);
 
     this.input.keyboard.addCapture('UP,DOWN,LEFT,RIGHT,SPACE');
@@ -148,6 +151,7 @@ class BossScene extends Phaser.Scene {
 
   startBattle() {
     this.phase = 'battle';
+    if (this.dpad) this.dpad.setVisible(true);
     this.rider.setVisible(true);
     this.player = this.makePlayerCells();
     this.pdir = { ...BOSS.player.dir };
@@ -280,6 +284,9 @@ class BossScene extends Phaser.Scene {
     this.pauseBtn = isTouch(this)
       ? makeRoundButton(this, 800 - r - 6, BAR_CY, r, DEPTH.overlay + 1, () => (this.paused ? 'play' : 'pause'), () => this.togglePause())
       : null;
+    this.fsBtn = LAND ? makeFullscreenButton(this, 0, 0, r, DEPTH.overlay + 1) : null;
+    this.sideToggle = LAND ? makeSideToggle(this, DEPTH.overlay + 1, () => this.relayoutSides()) : null;
+    if (this.sideToggle) { this.sideToggle.setVisible(false); this.sideToggle.input.enabled = false; }
     this.soundBtn = makeSoundButton(this, 400, 430, Math.max(r, 30), DEPTH.overlay + 1);
     this.soundBtn.g.setVisible(false);
     this.soundBtn.zone.input.enabled = false;
@@ -288,9 +295,22 @@ class BossScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.scale.off('resize', this.relayoutUi, this));
   }
 
+  // Cambió el lado de la cruceta: coloca de nuevo la cruz, los poderes y los botones
+  relayoutSides() {
+    if (this.dpad) this.dpad.layout();
+    this.layoutIcons();
+    this.relayoutUi();
+    this.dirty = true;
+  }
+
   relayoutUi() {
     const r = touchRadius(this, 20);
-    if (this.pauseBtn) this.pauseBtn.setPos(800 - r - 6, BAR_CY, r);
+    if (LAND) {
+      const L = sideLayout(this), c = L.hud, y = L.bottom - r;
+      if (this.pauseBtn) this.pauseBtn.setPos(c.x1 - r, y, r);
+      if (this.fsBtn) this.fsBtn.setPos(c.x1 - 3 * r - 14, y, r);
+      if (this.sideToggle) this.sideToggle.setPosition(400, 520);
+    } else if (this.pauseBtn) this.pauseBtn.setPos(800 - r - 6, BAR_CY, r);
     this.soundBtn.setPos(400, 430, Math.max(r, 30));
     this.soundLabel.setY(430 + Math.max(r, 30) + 14);
   }
@@ -301,6 +321,7 @@ class BossScene extends Phaser.Scene {
     this.soundLabel.setVisible(this.paused);
     this.soundBtn.zone.input.enabled = this.paused;
     this.soundBtn.redraw();
+    if (this.sideToggle) { this.sideToggle.setVisible(this.paused); this.sideToggle.input.enabled = this.paused; }
     if (this.pauseBtn) this.pauseBtn.redraw();
   }
 
@@ -329,6 +350,7 @@ class BossScene extends Phaser.Scene {
     const r = this.iconRadius(), big = r > 40, gap = big ? 10 : 16;
     this.iconBig = big;
     const total = ids.length * (2 * r) + (ids.length - 1) * gap;
+    if (LAND) return this.layoutIconsSide(ids);
     const y = TOUCH ? BAR_CY : big ? 600 - r - 4 : 546;     // con pantalla táctil van en la franja de abajo, fuera del tablero
     const { small } = hudFonts(this);
     this.hudLabel.setFontSize(Math.round(small * 0.9)).setPosition(400, HUD_CY + HUD_H * 0.3);
@@ -336,6 +358,23 @@ class BossScene extends Phaser.Scene {
       const x = 400 - total / 2 + r + i * (2 * r + gap);
       // el número de la tecla solo se muestra con íconos chicos (en celular no hay teclado)
       const label = this.add.text(x, y + r + 12, String(BOSS_POWERS[id].key), { ...TEXT, fontSize: '16px', fontStyle: '800', color: CSS.goldLight, stroke: '#0b1410', strokeThickness: 4 }).setOrigin(0.5).setDepth(DEPTH.hud + 1).setVisible(!big && !TOUCH && this.phase === 'battle');
+      this.powerIcons.push(label);
+      this.iconRects.push({ id, x, y, r });
+    });
+  }
+
+  // Horizontal: las barras de vida arriba de la columna y los poderes en dos columnas debajo
+  layoutIconsSide(ids) {
+    const L = sideLayout(this), c = L.hud, w = c.x1 - c.x0;
+    const r = Math.min(this.iconRadius(), Math.floor((w - 12) / 4)), gap = 12;
+    this.iconBig = false;
+    this.landHud = { x0: c.x0, w, top: L.top };
+    const { small } = hudFonts(this);
+    this.hudLabel.setOrigin(0.5, 0).setFontSize(Math.round(small * 0.9)).setPosition(c.x0 + w / 2, L.top + 30);
+    const x0 = c.x0 + (w - (4 * r + gap)) / 2, y0 = L.top + 30 + small * 1.5 + r + 8;
+    ids.forEach((id, i) => {
+      const x = x0 + r + (i % 2) * (2 * r + gap), y = y0 + Math.floor(i / 2) * (2 * r + gap);
+      const label = this.add.text(x, y, String(BOSS_POWERS[id].key), { ...TEXT, fontSize: '16px' }).setVisible(false);
       this.powerIcons.push(label);
       this.iconRects.push({ id, x, y, r });
     });
@@ -401,11 +440,12 @@ class BossScene extends Phaser.Scene {
     const g = this.hudG;
     g.clear();
     // vida de la mega serpiente: BOSS.hits barras
-    const w = 64, gap = 6, total = BOSS.hits * w + (BOSS.hits - 1) * gap;
+    const gap = 6, land = LAND && this.landHud;
+    const w = land ? Math.min(64, (land.w - gap * (BOSS.hits - 1)) / BOSS.hits) : 64, total = BOSS.hits * w + (BOSS.hits - 1) * gap;
     for (let i = 0; i < BOSS.hits; i++) {
-      const x = 400 - total / 2 + i * (w + gap);
+      const x = (land ? land.x0 + (land.w - total) / 2 : 400 - total / 2) + i * (w + gap);
       const alive = i < BOSS.hits - this.hits;
-      const by = HUD_CY - HUD_H * 0.4;     // las barras de vida van en la franja de arriba
+      const by = land ? land.top : HUD_CY - HUD_H * 0.4;     // las barras de vida van en la franja de arriba (o en la columna)
       g.fillStyle(PAL.surface, 1);
       g.fillRoundedRect(x - 2, by, w + 4, 22, 6);
       g.fillStyle(alive ? 0xc23a5a : PAL.line, alive ? 1 : 0.5);
@@ -546,6 +586,7 @@ class BossScene extends Phaser.Scene {
     this.phase = 'lose';
     this.loseReady = false;
     if (this.pauseBtn) { this.pauseBtn.g.setVisible(false); this.pauseBtn.zone.input.enabled = false; }
+    if (this.dpad) this.dpad.setVisible(false);
     this.cameras.main.shake(200, 0.005);
     beep(this, 300, 0.7, 'sawtooth', 60);
     this.playerG.setAlpha(1);

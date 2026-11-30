@@ -8,7 +8,7 @@ class MenuScene extends Phaser.Scene {
     frameCamera(this);
     makeTextures(this);
     // el fondo se estira para cubrir todo el lienzo (que ahora es más alto: tiene la franja del HUD en las escenas de juego)
-    createScenario(this, 0).image.setScale(GAME_H / 600);
+    createScenario(this, 0).image.setScale(LAND ? Math.max(GAME_W / 800, GAME_H / 600) : GAME_H / 600);
 
     // Serpiente decorativa persiguiendo una manzana
     const snake = [];
@@ -59,6 +59,10 @@ class MenuScene extends Phaser.Scene {
     const r = touchRadius(this, 24);
     this.soundBtn = makeSoundButton(this, 800 - r - 8, r + 8, r, DEPTH.hud + 1);
     this.soundLabel = front(this.add.text(800 - r - 8, 2 * r + 20, 'Sonido (M)', { ...TEXT, fontSize: '13px', color: PAL.muted, backgroundColor: 'rgba(11,20,16,0.7)', padding: { x: 4, y: 1 } }));
+    // Horizontal (táctil): pantalla completa junto al sonido, y el lado de la cruceta en la columna izquierda
+    this.fsBtn = LAND ? makeFullscreenButton(this, 0, 0, r, DEPTH.hud + 1) : null;
+    this.sideToggle = LAND ? makeSideToggle(this, DEPTH.hud + 1, () => {}, Math.floor(sideLayout(this).left.x1 - sideLayout(this).left.x0 - 60)) : null;
+    this.relayoutSound();
     this.scale.on('resize', this.relayoutSound, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.relayoutSound, this));
 
@@ -68,6 +72,14 @@ class MenuScene extends Phaser.Scene {
 
   relayoutSound() {
     const r = touchRadius(this, 24);
+    if (LAND) {
+      const L = sideLayout(this), x = L.right.x1 - r, y = L.top + r;
+      this.soundBtn.setPos(x, y, r);
+      this.soundLabel.setPosition(x, y + r + 14);
+      this.fsBtn.setPos(x - 2 * r - 16, y, r);
+      this.sideToggle.setPosition((L.left.x0 + L.left.x1) / 2, 300);
+      return;
+    }
     this.soundBtn.setPos(800 - r - 8, r + 8, r);
     this.soundLabel.setPosition(800 - r - 8, 2 * r + 20);
   }
@@ -139,6 +151,7 @@ class MenuScene extends Phaser.Scene {
       GameState.clearSave();
     }
     this.started = true;
+    requestFs('enter');            // táctil: pantalla completa y horizontal al empezar (se cumple al terminar el toque)
     beep(this, 440, 0.12, 'square', 880);
     // Partida nueva: intro de la historia. Continuar: retoma donde iba (una tierra, la puerta o la batalla).
     if (opt.id === 'continue' && GameState.stage === 'puzzle') return this.scene.start('MemoryPuzzleScene');

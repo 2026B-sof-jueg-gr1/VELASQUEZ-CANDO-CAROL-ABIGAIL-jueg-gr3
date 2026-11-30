@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Amaru: la Fruta del Origen · Fase inicial</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,6 +41,19 @@
     .back a { color: var(--gold); font-weight: 700; display: inline-block; padding: 4px 6px; }
     .back a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
     /* En pantallas bajas (como el marco de itch.io) el juego usa todo el alto y se oculta el enlace */
+    /* Pantallas táctiles (juego horizontal): el juego llena toda la pantalla, sin marco ni enlace */
+    html.land, html.land body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    html.land body { display: block; min-height: 0; }
+    html.land #game { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; border: 0; border-radius: 0; box-shadow: none; touch-action: none; }
+    html.land .back { display: none; }
+    /* Aviso de girar el celular */
+    #rotate { position: fixed; inset: 0; z-index: 9999; background: var(--bg); color: var(--text); flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 20px; }
+    #rotate .r-title { margin: 8px 0 0; font-size: 1.5rem; font-weight: 800; color: var(--gold); }
+    #rotate .r-sub { margin: 0 0 14px; font-size: 1rem; color: #bdb6a2; }
+    #rotate .r-skip { font: inherit; font-weight: 700; color: var(--gold); background: transparent; border: 2px solid var(--gold); border-radius: 12px; padding: 14px 22px; min-height: 48px; }
+    #rotate .phone { transform-origin: 100px 90px; animation: r-turn 3.2s ease-in-out infinite; }
+    @keyframes r-turn { 0%, 15% { transform: rotate(0deg); } 55%, 100% { transform: rotate(-90deg); } }
+    @media (prefers-reduced-motion: reduce) { #rotate .phone { animation: none; transform: rotate(-90deg); } }
     @media (max-height: 700px) {
       .back { display: none; }
       #game { height: 100vh; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
@@ -51,6 +64,7 @@
   <div id="game"></div>
   <p class="back"><a href="https://2026b-sof-jueg-gr1.github.io/VELASQUEZ-CANDO-CAROL-ABIGAIL-jueg-gr3/Landing-Amaru/">← Conoce la historia de Amaru</a></p>
   <script src="js/config.js"></script>
+  <script src="js/orient.js"></script>
   <script src="js/data.js"></script>
   <script src="js/state.js"></script>
   <script src="js/debug.js"></script>

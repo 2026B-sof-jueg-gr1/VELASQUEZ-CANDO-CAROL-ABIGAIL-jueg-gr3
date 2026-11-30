@@ -20,4 +20,8 @@ const fontsReady = document.fonts
   : Promise.resolve();
 Promise.race([fontsReady, new Promise((r) => setTimeout(r, 2500))])
   .catch(() => {})
-  .then(() => { new Phaser.Game(config); });
+  .then(() => {
+    window.G = new Phaser.Game(config);
+    // Si el celular ya estaba en vertical, el aviso de girar detiene el juego cuando termine de arrancar
+    if (window.__syncRotate) window.G.events.once(Phaser.Core.Events.READY, () => setTimeout(window.__syncRotate, 300));
+  });
